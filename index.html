@@ -407,7 +407,7 @@ const GLYPH_SETS = {
   strokes: ['·', '/', '|', '\\', 'X', '#']
 };
 const GLYPHS = [...new Set(Object.values(GLYPH_SETS).flat())];
-const SIZES = [9, 11, 13];
+const SIZES = [8, 10, 12];
 const PAGES = ['cover', 'design', 'about', 'contact'];
 
 const IMG = s => 'img/' + s + '.webp';
@@ -912,275 +912,93 @@ class Component extends DCLogic {
     c && c.focus && c.focus({ preventScroll: true });
   }
 
-  /* ---------------- flowers ----------------
-     Each frame a flower is shaded into a small greyscale field (never shown), the field is cut
-     into tone bands, and the band edges are traced as thin lines (marching squares). Digits fill
-     the darker bands on a fixed type grid, and 0s sit along the outer silhouette. */
+  /* ---------------- flowers ---------------- */
 
   buildSprites() {
-    const make = (alpha, weight) => {
+    const make = alpha => {
       const set = {};
       GLYPHS.forEach(ch => {
         set[ch] = SIZES.map(sz => {
           const pad = 2;
-          const w = Math.ceil(sz * 0.72) + pad * 2;
-          const h = Math.ceil(sz * 1.1) + pad * 2;
+          const w = Math.ceil(sz * 0.8) + pad * 2;
+          const h = Math.ceil(sz * 1.15) + pad * 2;
           const cv = document.createElement('canvas');
           cv.width = Math.round(w * this.dpr);
           cv.height = Math.round(h * this.dpr);
           const g = cv.getContext('2d');
           g.scale(this.dpr, this.dpr);
-          g.font = weight + ' ' + sz + 'px ui-monospace, "SFMono-Regular", Menlo, "Courier New", monospace';
+          g.font = sz + 'px "Courier Prime", ui-monospace, "SFMono-Regular", Menlo, monospace';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillStyle = 'rgba(28,28,24,' + alpha + ')';
-          g.fillText(ch, w / 2, h / 2 + .5);
+          g.fillStyle = 'rgba(20,20,15,' + alpha + ')';
+          g.fillText(ch, w / 2, h / 2);
           cv.lw = w; cv.lh = h;
           return cv;
         });
       });
       return set;
     };
-    const build = () => { this.sprites = { near: make(.92, 500), far: make(.8, 400) }; };
+    const build = () => { this.sprites = { near: make(1), far: make(.82) }; };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(build).catch(build);
     else build();
   }
 
   petalXYZ(p, u, v) {
-    const side = v >= 0 ? p.wl : p.wr;
-    const ru = .35 + .65 * u;
-    const rip = 1 + ru * (p.r1 * Math.sin(u * 6.4 + p.sA) + p.r2 * Math.sin(u * 13.7 + p.sB) + p.r3 * Math.sin(u * (21 + p.fk) + p.sA * 2) + .02 * Math.sin(u * 47 + p.sB * 3));
-    const h = p.wid * side * Math.pow(Math.sin(Math.PI * Math.pow(u, p.pe)), .5) * rip * (1 - .16 * u);
-    const av = Math.abs(v);
-    const X = p.r0 + u * p.len - p.notch * Math.max(0, 1 - av * 4) * Math.pow(u, 6) * p.len;
-    const Y = v * h + p.bend * p.len * u * u;
-    const Z = p.curl * p.len * u * u + p.cup * h * v * v + p.frill * h * av * av * av * Math.sin(u * p.fk + (v > 0 ? p.sA : p.sB));
-    return [X, Y, Z, h];
+    const rip = 1 + .13 * Math.sin(u * 6.4 + p.sA) + .075 * Math.sin(u * 13.7 + p.sB) + .045 * Math.sin(u * 27 + p.sA * 2) + .02 * Math.sin(u * 53 + p.sB * 3);
+    const h = p.wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .5) * rip * (1 - .18 * u);
+    const X = p.r0 + u * p.len, Y = v * h;
+    return [X, Y, p.curl * p.len * u * u + p.cup * h * v * v, h];
   }
 
   buildFlower() {
     const TAU = Math.PI * 2;
-    const R = (a, b) => a + Math.random() * (b - a);
-    const groups = [], petals = [];
+    const pts = [], groups = [], petals = [];
+    const petal = (gi, az, len, wid, curl, cup, r0, dens) => {
+      const p = { g: gi, ca: Math.cos(az), sa: Math.sin(az), len: len, wid: wid, curl: curl, cup: cup, r0: r0, sA: Math.random() * TAU, sB: Math.random() * TAU };
+      const pi = petals.push(p) - 1;
+      const tone = (Math.random() - .5) * .14;
+      const nu = Math.max(10, Math.round(len * 110 * dens));
+      for (let i = 0; i < nu; i++) {
+        const u = (i + Math.random()) / nu;
+        const hh = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .5);
+        const nv = Math.max(3, Math.round(hh * 140 * dens));
+        for (let j = 0; j < nv; j++) {
+          const v = ((j + Math.random()) / nv) * 2 - 1;
+          const [X, Y, Z, h] = this.petalXYZ(p, u, v);
+          if (!(h > .0005)) continue;
+          const flank = Math.abs(v) > .55 ? Math.pow((Math.abs(v) - .55) / .45, 1.4) : 0;
+          const ao = tone + .34 * Math.pow(Math.max(0, .3 - u) / .3, 1.5) + .30 * flank;
+          let nx = -2 * p.curl * u, ny = -2 * p.cup * v, nz = 1;
+          const nl = Math.hypot(nx, ny, nz);
+          const a2 = Math.random() * TAU;
+          pts.push({
+            g: gi, pi: pi, ca: p.ca, sa: p.sa, X: X, Y: Y, Z: Z, nX: nx / nl, nY: ny / nl, nZ: nz / nl,
+            kind: gi === 2 ? 1 : 0, ao: ao, seed: Math.random(), dx: Math.cos(a2), dy: Math.sin(a2)
+          });
+        }
+      }
+    };
     const rings = [
-      { n: 5, open: .2, shut: 1.3, len: .47, wid: .24, curl: .2, cup: .32, r0: .03 },
-      { n: 4, open: -.05, shut: 1.2, len: .36, wid: .19, curl: .22, cup: .36, r0: .04 },
-      { n: 9, open: .95, shut: 1.5, len: .15, wid: .018, curl: .5, cup: .2, r0: .012 }
+      { n: 5, open: .10, shut: 1.42, len: .42, wid: .175, curl: .30, cup: .55, r0: .045, dens: 1.0, off: 0 },
+      { n: 5, open: -.18, shut: 1.30, len: .34, wid: .150, curl: .22, cup: .48, r0: .055, dens: .95, off: Math.PI / 5 },
+      { n: 9, open: .95, shut: 1.50, len: .16, wid: .020, curl: .55, cup: .25, r0: .012, dens: 1.2, off: .3 }
     ];
     rings.forEach((w, gi) => {
       groups.push({ open: w.open, shut: w.shut });
-      const base = Math.random() * TAU;
+      const base = Math.random() * TAU + w.off;
       for (let i = 0; i < w.n; i++) {
-        const az = base + (i / w.n) * TAU + R(-.22, .22);
-        const big = gi < 2;
-        const p = {
-          g: gi, ca: Math.cos(az), sa: Math.sin(az),
-          len: w.len * R(.82, 1.14), wid: w.wid * R(.8, 1.2), curl: w.curl * R(.7, 1.3), cup: w.cup * R(.75, 1.2), r0: w.r0,
-          sA: R(0, TAU), sB: R(0, TAU),
-          wl: big ? R(.8, 1.2) : 1, wr: big ? R(.8, 1.2) : 1,
-          r1: big ? R(.08, .17) : .05, r2: big ? R(.05, .1) : .03, r3: big ? R(.03, .07) : 0,
-          fk: R(8, 16), frill: big ? R(.15, .45) : 0, bend: big ? R(-.12, .12) : R(-.2, .2),
-          pe: big ? R(.72, .92) : .55, notch: big && Math.random() < .55 ? R(.04, .1) : 0,
-          po: R(-.14, .14), ph: R(0, TAU),
-          // darker patches that become the islands of digits
-          blobs: big ? [0, 1].slice(0, Math.random() < .5 ? 1 : 2).map(() => ({ u: R(.15, .55), v: R(-.5, .5), r: R(.03, .06), d: R(.18, .32) })) : []
-        };
-        petals.push(p);
+        petal(gi, base + (i / w.n) * TAU + (Math.random() - .5) * .14,
+          w.len * (.92 + Math.random() * .16), w.wid * (.9 + Math.random() * .2), w.curl, w.cup, w.r0, w.dens);
       }
     });
+    this.anthers = [];
+    for (let i = 0; i < 14; i++) {
+      const a2 = Math.random() * TAU, rr = .05 + Math.random() * .09;
+      this.anthers.push({ ca: Math.cos(a2), sa: Math.sin(a2), X: rr, Z: .03 + Math.random() * .03 });
+    }
     this.groups = groups;
     this.petals = petals;
-    this.fcache = {};
-  }
-
-  buildField(B, grow, t, kk) {
-    const W = this.W, H = this.H;
-    const petals = this.petals, NP = petals.length;
-    const cx = B.x * W, cy = B.y * H;
-    const base = B.s * 1.05 * grow * (this.mob ? .95 : 1);
-    const yaw = B.r, tilt = B.tl == null ? .8 : B.tl;
-    const cyw = Math.cos(yaw), syw = Math.sin(yaw), ct = Math.cos(tilt), stt = Math.sin(tilt);
-    const mir = B.mir ? -1 : 1;
-    const bloom = .5 - .5 * Math.cos(t * .34 + kk * 1.9);
-    const rot = petals.map(p => {
-      const g = this.groups[p.g];
-      const b = Math.max(0, Math.min(1, bloom + .1 * Math.sin(t * .5 + p.ph)));
-      const a = g.shut + (g.open - g.shut) * b + p.po;
-      return [Math.cos(a), Math.sin(a)];
-    });
-    const proj = (X, Y, Z, r, ca, sa) => {
-      const X1 = X * r[0] - Z * r[1], Z1 = X * r[1] + Z * r[0];
-      const lx = (X1 * ca - Y * sa) * mir, ly = X1 * sa + Y * ca;
-      const x1 = lx * cyw - ly * syw, y1 = lx * syw + ly * cyw;
-      const y2 = y1 * ct - Z1 * stt, z2 = y1 * stt + Z1 * ct;
-      const scl = base * (1 + z2 * .34);
-      return [cx + x1 * scl, cy + y2 * scl, z2];
-    };
-    const LX = -.46, LY = -.58, LZ = .68;
-    const NS = 34;
-    let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
-    const outl = [], depth = [], shade = [];
-    for (let pi = 0; pi < NP; pi++) {
-      const p = petals[pi], r = rot[pi];
-      const ns = p.g === 2 ? 6 : NS;
-      const o = [];
-      let zs = 0;
-      for (let side = 0; side < 2; side++) {
-        for (let s = 0; s <= ns; s++) {
-          const u = side ? 1 - s / ns : s / ns;
-          const q = this.petalXYZ(p, u, side ? -1 : 1);
-          const w = proj(q[0], q[1], q[2], r, p.ca, p.sa);
-          o.push(w[0], w[1]);
-          zs += w[2];
-          if (w[0] < bx0) bx0 = w[0]; if (w[0] > bx1) bx1 = w[0];
-          if (w[1] < by0) by0 = w[1]; if (w[1] > by1) by1 = w[1];
-        }
-      }
-      outl.push(o);
-      depth.push(zs / (o.length / 2));
-      // petal facing: normal of the mid-petal surface, rotated like the points
-      const nx0 = -2 * p.curl * .5, nz0 = 1, nl = Math.hypot(nx0, nz0);
-      const nX1 = (nx0 / nl) * r[0] - (nz0 / nl) * r[1], nZ1 = (nx0 / nl) * r[1] + (nz0 / nl) * r[0];
-      const lnx = nX1 * p.ca * mir, lny = nX1 * p.sa;
-      const bxn = lnx * cyw - lny * syw, byn = lnx * syw + lny * cyw;
-      const ny2 = byn * ct - nZ1 * stt, nz2 = byn * stt + nZ1 * ct;
-      let lam = bxn * LX + ny2 * LY + nz2 * LZ;
-      if (lam < 0) lam = -lam * .45;
-      shade.push(lam);
-    }
-    bx0 = Math.max(-40, bx0 - 8); by0 = Math.max(-40, by0 - 8);
-    bx1 = Math.min(W + 40, bx1 + 8); by1 = Math.min(H + 40, by1 + 8);
-    if (bx1 <= bx0 || by1 <= by0) return null;
-    const cell = this.mob ? 4.2 : 3.6;
-    const k = 1 / cell;
-    const fw = Math.ceil((bx1 - bx0) * k) + 2, fh = Math.ceil((by1 - by0) * k) + 2;
-    if (!this.fcv) this.fcv = document.createElement('canvas');
-    const cv = this.fcv;
-    if (cv.width < fw || cv.height < fh) { cv.width = Math.max(cv.width, fw); cv.height = Math.max(cv.height, fh); }
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalAlpha = 1;
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, fw, fh);
-    g.setTransform(k, 0, 0, k, -bx0 * k, -by0 * k);
-    g.lineJoin = 'round';
-    const order = [];
-    for (let i = 0; i < NP; i++) order.push(i);
-    order.sort((a, b) => depth[a] - depth[b]);
-    const grey = v => { const c = Math.round(Math.max(0, Math.min(1, v)) * 255); return 'rgb(' + c + ',' + c + ',' + c + ')'; };
-    const c0 = proj(0, 0, 0, [1, 0], 1, 0);
-    for (let oi = 0; oi < NP; oi++) {
-      const pi = order[oi], p = petals[pi], o = outl[pi], r = rot[pi];
-      if (p.g === 2) {
-        // stamens: dark filaments
-        const b0 = proj(p.r0, 0, 0, r, p.ca, p.sa);
-        const tq = this.petalXYZ(p, 1, 0);
-        const b1 = proj(tq[0], tq[1], tq[2], r, p.ca, p.sa);
-        g.strokeStyle = grey(.3);
-        g.lineWidth = 5;
-        g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(b1[0], b1[1]); g.stroke();
-        g.fillStyle = grey(.2);
-        g.beginPath(); g.arc(b1[0], b1[1], 6, 0, Math.PI * 2); g.fill();
-        continue;
-      }
-      const path = new Path2D();
-      path.moveTo(o[0], o[1]);
-      for (let i = 2; i < o.length - 2; i += 2) path.quadraticCurveTo(o[i], o[i + 1], (o[i] + o[i + 2]) / 2, (o[i + 1] + o[i + 3]) / 2);
-      path.closePath();
-      const q0 = this.petalXYZ(p, .02, 0), q1 = this.petalXYZ(p, .95, 0);
-      const a0 = proj(q0[0], q0[1], q0[2], r, p.ca, p.sa), a1 = proj(q1[0], q1[1], q1[2], r, p.ca, p.sa);
-      const lam = shade[pi];
-      const gr = g.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], base * .52);
-      gr.addColorStop(0, grey(.16 + .14 * (1 - lam)));
-      gr.addColorStop(.4, grey(.46 + .16 * lam));
-      gr.addColorStop(1, grey(.7 + .12 * lam));
-      g.fillStyle = gr;
-      g.fill(path);
-      // a darker rim just inside the edge gives the doubled contour of a turned-over petal
-      g.save();
-      g.clip(path);
-      g.strokeStyle = grey(.44);
-      g.lineWidth = 20;
-      g.stroke(path);
-      // fold creases and dark patches
-      g.lineCap = 'round';
-      g.strokeStyle = grey(.42);
-      g.lineWidth = 9;
-      g.beginPath();
-      for (let s = 0; s <= 10; s++) {
-        const u = .04 + .5 * s / 10;
-        const q = this.petalXYZ(p, u, Math.sin(u * 3 + p.sA) * .22);
-        const w = proj(q[0], q[1], q[2], r, p.ca, p.sa);
-        s ? g.lineTo(w[0], w[1]) : g.moveTo(w[0], w[1]);
-      }
-      g.stroke();
-      p.blobs.forEach(bl => {
-        const q = this.petalXYZ(p, bl.u, bl.v);
-        const w = proj(q[0], q[1], q[2], r, p.ca, p.sa);
-        g.fillStyle = grey(bl.d);
-        g.beginPath();
-        g.ellipse(w[0], w[1], bl.r * base * 1.4, bl.r * base * .5, Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), 0, Math.PI * 2);
-        g.fill();
-      });
-      g.restore();
-      // pale seam around every petal so overlapping petals keep their own outline
-      g.strokeStyle = '#fff';
-      g.lineWidth = 13;
-      g.stroke(path);
-    }
-    // read back, soften
-    const img = g.getImageData(0, 0, fw, fh).data;
-    let L = new Float32Array(fw * fh), T = new Float32Array(fw * fh);
-    for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = img[j] / 255;
-    T.set(L);
-    for (let pass = 0; pass < 2; pass++) {
-      for (let y = 0; y < fh; y++) for (let x = 1; x < fw - 1; x++) { const i = y * fw + x; T[i] = (L[i - 1] + L[i] + L[i + 1]) / 3; }
-      for (let y = 1; y < fh - 1; y++) for (let x = 0; x < fw; x++) { const i = y * fw + x; L[i] = (T[i - fw] + T[i] + T[i + fw]) / 3; }
-    }
-    // contours (marching squares) at three tone levels
-    const segs = [], sil = [];
-    const levels = [.9, .62, .38];
-    const E = (lv, a, b) => (lv - a) / ((b - a) || 1e-6);
-    for (let li = 0; li < levels.length; li++) {
-      const lv = levels[li];
-      for (let y = 0; y < fh - 1; y++) {
-        for (let x = 0; x < fw - 1; x++) {
-          const i = y * fw + x;
-          const a = L[i], b = L[i + 1], c = L[i + fw + 1], d = L[i + fw];
-          const code = (a < lv ? 1 : 0) | (b < lv ? 2 : 0) | (c < lv ? 4 : 0) | (d < lv ? 8 : 0);
-          if (code === 0 || code === 15) continue;
-          const pt = e => e === 0 ? [x + E(lv, a, b), y] : e === 1 ? [x + 1, y + E(lv, b, c)] : e === 2 ? [x + E(lv, d, c), y + 1] : [x, y + E(lv, a, d)];
-          const add = (e1, e2) => {
-            const p1 = pt(e1), p2 = pt(e2);
-            segs.push(bx0 + p1[0] * cell, by0 + p1[1] * cell, bx0 + p2[0] * cell, by0 + p2[1] * cell);
-            if (li === 0) sil.push(bx0 + (p1[0] + p2[0]) * cell / 2, by0 + (p1[1] + p2[1]) * cell / 2);
-          };
-          switch (code) {
-            case 1: case 14: add(3, 0); break;
-            case 2: case 13: add(0, 1); break;
-            case 3: case 12: add(3, 1); break;
-            case 4: case 11: add(1, 2); break;
-            case 5: add(3, 0); add(1, 2); break;
-            case 6: case 9: add(0, 2); break;
-            case 7: case 8: add(3, 2); break;
-            case 10: add(0, 1); add(2, 3); break;
-          }
-        }
-      }
-    }
-    // 0s along the outer silhouette, spaced apart
-    const beads = [];
-    const gap2 = (this.mob ? 34 : 44) ** 2;
-    for (let i = 0; i < sil.length; i += 2) {
-      const x = sil[i], y = sil[i + 1];
-      let ok = true;
-      for (let j = Math.max(0, beads.length - 40); j < beads.length; j += 2) {
-        const dx = beads[j] - x, dy = beads[j + 1] - y;
-        if (dx * dx + dy * dy < gap2) { ok = false; break; }
-      }
-      if (ok && ((((i * 2654435761) >>> 0) % 100) < 55)) beads.push(x, y);
-    }
-    return { bx0: bx0, by0: by0, bx1: bx1, by1: by1, cell: cell, fw: fw, fh: fh, L: L, segs: segs, beads: beads };
+    this.pts = pts;
   }
 
   loop = now => {
@@ -1195,14 +1013,14 @@ class Component extends DCLogic {
     let M = this.props.motion == null ? 1 : this.props.motion;
     if (this.rm) M *= .25;
     let D = this.props.density == null ? 1 : this.props.density;
-    if (this.mob) D *= .85;
-    const gs = this.props.glyphSet || 'outline';
-    const GL = gs === 'digits' ? ['6', '1', '0'] : gs === 'dots' ? ['●', '•', '∘'] : gs === 'strokes' ? ['#', '/', '·'] : ['4', '1', '0'];
-    const FL = ['0', '1', '4', '6', '7'];
+    if (this.mob) D *= .7;
+    const SET = GLYPH_SETS[this.props.glyphSet] || GLYPH_SETS.outline;
+    const SL = SET.length;
     this.at = (this.at || 0) + dt * M;
     const t = this.at;
-    const W = this.W, H = this.H;
+    const W = this.W, H = this.H, dpr = this.dpr;
     const fc = far.getContext('2d'), nc = near.getContext('2d');
+    const oc = this.off.getContext('2d');
     fc.clearRect(0, 0, W, H);
     nc.clearRect(0, 0, W, H);
 
@@ -1224,8 +1042,12 @@ class Component extends DCLogic {
       this.pointer.x = W * (.5 + .36 * Math.sin(a0 * 1.31));
       this.pointer.y = H * (.5 + .33 * Math.sin(a0 * .87 + 1.1));
     }
+    const active = !isTextPage && (this.mob || (this.touchAt && rt - this.touchAt < 1.4));
+    this.boxAmt += ((active ? (this.mob ? .55 : 1) : 0) - this.boxAmt) * Math.min(1, dt * (active ? 6 : 1.6));
+
+    const N = LAYOUTS.cover.length;
     const px = this.pointer.x, py = this.pointer.y;
-    const R = 140 + this.agitation * 80;
+    const R = 150 + this.agitation * 80;
     const R2 = R * R;
     let ring = -1, tapAmp = 0;
     if (this.tap) {
@@ -1234,17 +1056,15 @@ class Component extends DCLogic {
       else { ring = age * 520; tapAmp = 1 - age / 1.5; }
     }
     const tap = this.tap;
-    // returns displacement and how disturbed the spot is
-    const pw = (x, y, out) => {
-      let ox = x, oy = y, f0 = 0;
+    const pw = (x, y) => {
+      let ox = x, oy = y;
       const ddx = x - px, ddy = y - py;
       const d2 = ddx * ddx + ddy * ddy;
       if (d2 < R2) {
         const d = Math.sqrt(d2) || .001;
         const f = 1 - d / R;
-        const pu = f * f * (22 + this.agitation * 30) + Math.sin(d * .08 - t * 4.5) * f * 7;
+        const pu = f * f * (30 + this.agitation * 34) + Math.sin(d * .075 - t * 4.5) * f * 10;
         ox += ddx / d * pu; oy += ddy / d * pu;
-        f0 = f;
       }
       if (ring > 0) {
         const dx2 = x - tap.x, dy2 = y - tap.y;
@@ -1252,18 +1072,45 @@ class Component extends DCLogic {
         const dr = Math.abs(ln - ring);
         if (dr < 110) {
           const f = (1 - dr / 110) * tapAmp;
-          ox += dx2 / ln * f * 30; oy += dy2 / ln * f * 30;
-          if (f > f0) f0 = f;
+          ox += dx2 / ln * f * 34; oy += dy2 / ln * f * 34;
         }
       }
-      out[0] = ox; out[1] = oy; out[2] = f0;
+      return [ox, oy];
     };
-    const tmp = [0, 0, 0], tmp2 = [0, 0, 0];
-    this.frame = (this.frame || 0) + 1;
-    const CW = this.mob ? 8 : 9, CH = this.mob ? 11 : 12;
-    const flk = (t * 7) | 0;
 
-    const N = LAYOUTS.cover.length;
+    // tracking-box grid (collected across all flowers, drawn once on top)
+    const G = this.mob ? 22 : 26;
+    const boxes = null;
+    const RB2 = (R * 1.05) * (R * 1.05);
+    const addBox = (x, y, a) => {
+      if (!boxes) return;
+      const ddx = x - px, ddy = y - py;
+      if (ddx * ddx + ddy * ddy > RB2) return;
+      const k = Math.floor(x / G) + ',' + Math.floor(y / G);
+      const cur = boxes.get(k);
+      if (!cur || cur < a) boxes.set(k, a);
+    };
+
+    const CW = 9, CH = 11;
+    const cols = Math.ceil(W / CW) + 4, rows = Math.ceil(H / CH) + 4;
+    const nCell = cols * rows;
+    if (!this.stamp || this.stamp.length !== nCell) {
+      this.stamp = new Int32Array(nCell);
+      this.cdep = new Float32Array(nCell);
+      this.cdark = new Float32Array(nCell);
+      this.csz = new Uint8Array(nCell);
+      this.cflk = new Uint8Array(nCell);
+      this.cpet = new Int16Array(nCell);
+      this.cdis = new Float32Array(nCell);
+      this.clist = new Int32Array(nCell);
+      this.tok = 0;
+    }
+    const stamp = this.stamp, cdep = this.cdep, cdark = this.cdark, csz = this.csz, cflk = this.cflk, cpet = this.cpet, cdis = this.cdis, clist = this.clist;
+    const pts = this.pts, petals = this.petals, NP = petals.length;
+    const LX = -.46, LY = -.58, LZ = .68;
+    const NS = 40;
+    if (!this.ol || this.ol.length !== NP) this.ol = petals.map(pp => new Float32Array((pp.g === 2 ? 9 : NS + 1) * 4 + 4));
+
     const total = trans ? N * 2 : N;
     for (let k = 0; k < total; k++) {
       const kk = k % N;
@@ -1277,65 +1124,324 @@ class Component extends DCLogic {
       const ga = (lay === 'near' ? this.nearAlpha : this.farAlpha) * fade;
       if (ga < .01) continue;
       const sp = this.sprites[lay === 'near' ? 'near' : 'far'];
+      const lw = lay === 'near' ? 1.05 : .85;
+      const cx = B.x * W, cy = B.y * H;
+      const base = B.s * 1.05 * grow * (this.mob ? .95 : 1);
+      const yaw = B.r, tilt = B.tl == null ? .8 : B.tl;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      const ct = Math.cos(tilt), stt = Math.sin(tilt);
+      const mir = B.mir ? -1 : 1;
+      const bloom = .5 - .5 * Math.cos(t * .34 + kk * 1.9);
+      const gp = this.groups.map(g => { const a2 = g.shut + (g.open - g.shut) * bloom; return [Math.cos(a2), Math.sin(a2)]; });
+      const proj = (X, Y, Z, g, ca, sa) => {
+        const cp = gp[g][0], s2 = gp[g][1];
+        const X1 = X * cp - Z * s2, Z1 = X * s2 + Z * cp;
+        const lx = (X1 * ca - Y * sa) * mir, ly = X1 * sa + Y * ca;
+        const x1 = lx * cyw - ly * syw, y1 = lx * syw + ly * cyw;
+        const y2 = y1 * ct - Z1 * stt, z2 = y1 * stt + Z1 * ct;
+        const scl = base * (1 + z2 * .34);
+        return [cx + x1 * scl, cy + y2 * scl, z2];
+      };
 
-      // the shaded field is rebuilt every few frames; drawing (and the pointer ripple) runs every frame
-      const key = (isOut ? 'o' : 'i') + kk;
-      let F = this.fcache[key];
-      if (!F || F.B !== B || this.frame - F.f >= (trans ? 2 : (this.mob ? 4 : 3)) || F.W !== W || F.H !== H) {
-        F = this.buildField(B, grow, t, kk) || { none: true };
-        F.f = this.frame; F.B = B; F.W = W; F.H = H;
-        this.fcache[key] = F;
+      // bbox for offscreen compositing
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      const grow2 = (x, y) => { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; };
+
+      // 1) petal outlines (projected, pointer-warped)
+      const depth = new Float32Array(NP);
+      for (let pi = 0; pi < NP; pi++) {
+        const pp = petals[pi];
+        const ns = pp.g === 2 ? 4 : NS;
+        const o = this.ol[pi];
+        let zs = 0, c = 0;
+        for (let side = 0; side < 2; side++) {
+          for (let s = 0; s <= ns; s++) {
+            const u = side ? 1 - s / ns : s / ns;
+            const v = side ? -1 : 1;
+            const q = this.petalXYZ(pp, u, v);
+            const r = proj(q[0], q[1], q[2], pp.g, pp.ca, pp.sa);
+            const w = pw(r[0], r[1]);
+            o[c * 2] = w[0]; o[c * 2 + 1] = w[1];
+            zs += r[2]; c++;
+            grow2(w[0], w[1]);
+            if (pp.g < 2 && (s & 1)) addBox(w[0], w[1], ga);
+          }
+        }
+        o.n = c;
+        depth[pi] = zs / c;
       }
-      if (F.none) continue;
 
-      // contour lines
-      ctx.globalAlpha = ga;
-      ctx.strokeStyle = 'rgba(32,32,28,.82)';
-      ctx.lineWidth = lay === 'near' ? 1.15 : .95;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      const S = F.segs;
-      for (let i = 0; i < S.length; i += 4) {
-        pw(S[i], S[i + 1], tmp); pw(S[i + 2], S[i + 3], tmp2);
-        ctx.moveTo(tmp[0], tmp[1]); ctx.lineTo(tmp2[0], tmp2[1]);
-      }
-      ctx.stroke();
-
-      // digits on a fixed type grid, sampled from the field's tone
-      const gx0 = Math.ceil(F.bx0 / CW), gx1 = Math.floor(F.bx1 / CW);
-      const gy0 = Math.ceil(F.by0 / CH), gy1 = Math.floor(F.by1 / CH);
-      const Lf = F.L, fw = F.fw, fh = F.fh, ic = 1 / F.cell;
-      for (let gy = gy0; gy <= gy1; gy++) {
-        const y = gy * CH;
-        const fy = Math.round((y - F.by0) * ic);
-        if (fy < 0 || fy >= fh) continue;
-        for (let gx = gx0; gx <= gx1; gx++) {
-          const x = gx * CW;
-          const fx = Math.round((x - F.bx0) * ic);
-          if (fx < 0 || fx >= fw) continue;
-          const l = Lf[fy * fw + fx];
-          if (l > .62) continue;
-          const hsh = ((((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 1000) / 1000;
-          let ch;
-          if (l < .38) { if (hsh > .86 * D) continue; ch = GL[0]; }
-          else { if (hsh > .34 * D) continue; ch = GL[1]; }
-          pw(x, y, tmp);
-          if (tmp[2] > .15 && hsh < tmp[2] * .9) ch = FL[(flk + gx * 3 + gy) % FL.length];
-          const gl = sp[ch] ? sp[ch][tmp[2] > .45 ? 2 : 1] : null;
-          if (!gl) continue;
-          ctx.drawImage(gl, tmp[0] - gl.lw / 2, tmp[1] - gl.lh / 2, gl.lw, gl.lh);
+      // 2) sparse glyphs, z-buffered per grid cell, remembering which petal owns the cell
+      const tok = ++this.tok;
+      let nList = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        if (D < 1 && q.seed > D) continue;
+        const gpc = gp[q.g], cp = gpc[0], sp2 = gpc[1];
+        const X1 = q.X * cp - q.Z * sp2, Z1 = q.X * sp2 + q.Z * cp;
+        const nX1 = q.nX * cp - q.nZ * sp2, nZ1 = q.nX * sp2 + q.nZ * cp;
+        const lx = (X1 * q.ca - q.Y * q.sa) * mir, ly = X1 * q.sa + q.Y * q.ca;
+        const lnx = (nX1 * q.ca - q.nY * q.sa) * mir, lny = nX1 * q.sa + q.nY * q.ca;
+        const x1 = lx * cyw - ly * syw, y1 = lx * syw + ly * cyw;
+        const y2 = y1 * ct - Z1 * stt, z2 = y1 * stt + Z1 * ct;
+        const scl = base * (1 + z2 * .34);
+        let sx = cx + x1 * scl, sy = cy + y2 * scl;
+        const bx1n = lnx * cyw - lny * syw, by1n = lnx * syw + lny * cyw;
+        const ny2 = by1n * ct - nZ1 * stt, nz2 = by1n * stt + nZ1 * ct;
+        let lam = bx1n * LX + ny2 * LY + nz2 * LZ;
+        if (lam < 0) lam = -lam * .45;
+        let dark = .30 * (1 - lam) + q.ao;
+        if (q.kind === 1) dark = .62 + .3 * (1 - lam);
+        let size = 0, flick = 0, dis = 0;
+        const ddx = sx - px, ddy = sy - py;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 < R2) {
+          const d = Math.sqrt(d2) || .001;
+          const f = (1 - d / R) * (.35 + .65 * q.seed);
+          const drift = f * f * (34 + this.agitation * 44) * (.3 + q.seed * 2.0);
+          sx += q.dx * drift + ddx / d * Math.sin(t * 1.6 + q.seed * 31.4) * f * 14;
+          sy += q.dy * drift + ddy / d * Math.sin(t * 1.6 + q.seed * 31.4) * f * 14;
+          dis = f;
+          if (q.seed < f * .8) { size = 1; flick = 1; }
+        }
+        if (ring > 0) {
+          const dr = Math.abs(Math.hypot(sx - tap.x, sy - tap.y) - ring);
+          if (dr < 110) { const f = (1 - dr / 110) * tapAmp; dis = Math.max(dis, f); size = 1; }
+        }
+        if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+        const col = Math.round((sx - cx) / CW), row = Math.round((sy - cy) / CH);
+        const gx = col + (cols >> 1), gy = row + (rows >> 1);
+        if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+        const ci = gy * cols + gx;
+        if (stamp[ci] !== tok) {
+          stamp[ci] = tok; cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cpet[ci] = q.pi; cdis[ci] = dis;
+          clist[nList++] = ci;
+        } else if (z2 > cdep[ci]) {
+          cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cpet[ci] = q.pi; cdis[ci] = dis;
         }
       }
-      // 0s along the silhouette
-      const bd = F.beads;
-      for (let i = 0; i < bd.length; i += 2) {
-        pw(bd[i], bd[i + 1], tmp);
-        const gl = sp[GL[2]][1];
-        ctx.drawImage(gl, tmp[0] - gl.lw / 2, tmp[1] - gl.lh / 2, gl.lw, gl.lh);
+      const buckets = [];
+      for (let pi = 0; pi < NP; pi++) buckets.push([]);
+      for (let c = 0; c < nList; c++) {
+        const ci = clist[c];
+        let dark = cdark[ci] - cdep[ci] * .22;
+        if (dark > 1) dark = 1;
+        const hsh = (((ci * 2654435761) >>> 0) % 1000) / 1000;
+        if (hsh > .03 + Math.max(0, dark - .22) * 1.05 + cdis[ci] * .5) continue;
+        buckets[cpet[ci]].push(ci);
       }
+
+      // 3) draw this flower onto the offscreen layer: stem, then petals back-to-front
+      //    (each petal erases what's behind it, so outlines overlap like a line drawing)
+      const pad = 24;
+      const stemPts = this.stemPath(B.st, cx, cy, base, t, kk, pw);
+      if (stemPts) for (let i = 0; i < stemPts.xs.length; i += 2) { grow2(stemPts.xs[i], stemPts.ys[i]); if (i % 4 === 0) addBox(stemPts.xs[i], stemPts.ys[i], ga); }
+      const X0 = Math.max(0, Math.floor(bx0 - pad)), Y0 = Math.max(0, Math.floor(by0 - pad));
+      const X1b = Math.min(W, Math.ceil(bx1 + pad)), Y1b = Math.min(H, Math.ceil(by1 + pad));
+      if (X1b <= X0 || Y1b <= Y0) continue;
+      oc.clearRect(X0, Y0, X1b - X0, Y1b - Y0);
+      oc.lineJoin = 'round';
+      oc.lineCap = 'round';
+      oc.strokeStyle = INK;
+      oc.globalAlpha = 1;
+      if (stemPts) this.drawStem(oc, stemPts, lw, base);
+
+      const order = [];
+      for (let pi = 0; pi < NP; pi++) order.push(pi);
+      order.sort((a, b) => depth[a] - depth[b]);
+      const flk = (t * 6) | 0;
+      for (let oi = 0; oi < NP; oi++) {
+        const pi = order[oi];
+        const pp = petals[pi];
+        const o = this.ol[pi], n = o.n;
+        const path = new Path2D();
+        path.moveTo(o[0], o[1]);
+        for (let s = 1; s < n - 1; s++) {
+          const mx = (o[s * 2] + o[s * 2 + 2]) / 2, my = (o[s * 2 + 1] + o[s * 2 + 3]) / 2;
+          path.quadraticCurveTo(o[s * 2], o[s * 2 + 1], mx, my);
+        }
+        path.lineTo(o[(n - 1) * 2], o[(n - 1) * 2 + 1]);
+        path.closePath();
+        oc.globalCompositeOperation = 'destination-out';
+        oc.globalAlpha = 1;
+        oc.fill(path);
+        oc.globalCompositeOperation = 'source-over';
+        oc.lineWidth = pp.g === 2 ? lw * .8 : lw;
+        oc.globalAlpha = pp.g === 2 ? .75 : 1;
+        oc.stroke(path);
+        if (pp.g < 2) {
+          // one fold line down the petal + little beads where the outline turns
+          oc.globalAlpha = .38;
+          oc.lineWidth = lw * .8;
+          oc.beginPath();
+          for (let s = 1; s <= 12; s++) {
+            const u = .05 + .55 * s / 12;
+            const q = this.petalXYZ(pp, u, Math.sin(u * 3 + pp.sA) * .18);
+            const r = proj(q[0], q[1], q[2], pp.g, pp.ca, pp.sa);
+            const w = pw(r[0], r[1]);
+            s === 1 ? oc.moveTo(w[0], w[1]) : oc.lineTo(w[0], w[1]);
+          }
+          oc.stroke();
+          oc.globalAlpha = .9;
+          oc.lineWidth = lw * .85;
+          for (let s = 3; s < n - 3; s += 7) {
+            if (((pi * 31 + s * 17) % 5) > 1) continue;
+            oc.beginPath();
+            oc.arc(o[s * 2], o[s * 2 + 1], 1.9, 0, Math.PI * 2);
+            oc.stroke();
+          }
+        }
+        const bk = buckets[pi];
+        for (let c = 0; c < bk.length; c++) {
+          const ci = bk[c];
+          const gy = (ci / cols) | 0, gx = ci - gy * cols;
+          const sx = cx + (gx - (cols >> 1)) * CW;
+          const sy = cy + (gy - (rows >> 1)) * CH;
+          let dark = cdark[ci] - cdep[ci] * .22;
+          if (dark > 1) dark = 1;
+          let idx = (dark * SL) | 0;
+          if (idx > SL - 1) idx = SL - 1;
+          if (cflk[ci]) idx = (idx + flk) % SL;
+          oc.globalAlpha = Math.min(1, .45 + .55 * dark + cdis[ci] * .4);
+          const gl = sp[SET[idx]][csz[ci]];
+          oc.drawImage(gl, sx - gl.lw / 2, sy - gl.lh / 2, gl.lw, gl.lh);
+        }
+      }
+      // anthers: small open circles at the heart
+      oc.globalAlpha = .85;
+      oc.lineWidth = lw * .85;
+      for (let i = 0; i < this.anthers.length; i++) {
+        const a = this.anthers[i];
+        const r = proj(a.X, 0, a.Z, 2, a.ca, a.sa);
+        const w = pw(r[0], r[1]);
+        oc.beginPath();
+        oc.arc(w[0], w[1], 2.3, 0, Math.PI * 2);
+        oc.stroke();
+      }
+      oc.globalAlpha = 1;
+      ctx.globalAlpha = ga;
+      ctx.drawImage(this.off, X0 * dpr, Y0 * dpr, (X1b - X0) * dpr, (Y1b - Y0) * dpr, X0, Y0, X1b - X0, Y1b - Y0);
       ctx.globalAlpha = 1;
     }
+
+    // 4) tracking boxes near the cursor, snapped to a grid, a few cells inverted
+    if (boxes && boxes.size) {
+      const amt = this.boxAmt;
+      const tick = (t * 2.2) | 0;
+      let topX = -1e9, topY = 1e9;
+      nc.save();
+      nc.lineWidth = .8;
+      nc.strokeStyle = INK;
+      nc.fillStyle = INK;
+      boxes.forEach((a, k) => {
+        const c = k.indexOf(',');
+        const gx = +k.slice(0, c), gy = +k.slice(c + 1);
+        const x = gx * G, y = gy * G;
+        const cxm = x + G / 2 - px, cym = y + G / 2 - py;
+        const f = Math.max(0, 1 - Math.sqrt(cxm * cxm + cym * cym) / (R * 1.05));
+        const al = a * amt * (.25 + .75 * f);
+        if (al < .02) return;
+        const hsh = ((((gx * 73856093) ^ (gy * 19349663) ^ (tick * 83492791)) >>> 0) % 1000) / 1000;
+        nc.globalAlpha = al * .55;
+        nc.strokeRect(x + .5, y + .5, G, G);
+        if (hsh < .16 * f + .02) {
+          nc.globalAlpha = al * .85;
+          nc.fillRect(x + .5, y + .5, G, G);
+        }
+        if ((gx & 1) === 0 && (gy & 1) === 0 && hsh > .8) {
+          nc.globalAlpha = al * .3;
+          nc.strokeRect(x + .5 - G / 2, y + .5 - G / 2, G * 2, G * 2);
+        }
+        if (y < topY || (y === topY && x > topX)) { topY = y; topX = x; }
+      });
+      if (topX > -1e9 && !this.mob) {
+        nc.globalAlpha = .6 * amt * this.nearAlpha + .2 * amt;
+        nc.font = '9px ui-monospace, Menlo, monospace';
+        nc.textBaseline = 'bottom';
+        nc.fillText((px / W).toFixed(2) + '  ' + (py / H).toFixed(2), topX + G + 6, topY + 2);
+      }
+      nc.restore();
+    }
   };
+
+  stemPath(st, cx, cy, base, t, k, pw) {
+    if (!st) return null;
+    const L = st.len * Math.max(this.W, this.H) * 1.08;
+    const a = st.a + Math.sin(t * .25 + k) * .05;
+    const nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2);
+    const x0 = cx + Math.cos(a) * base * .12, y0 = cy + Math.sin(a) * base * .12;
+    const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
+    const mx = (x0 + ex) / 2 + nx * L * st.cv, my = (y0 + ey) / 2 + ny * L * st.cv;
+    const N = 48, xs = [], ys = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, iu = 1 - u;
+      const wob = Math.sin(t * .85 + u * 6.5 + k * 2) * (4 + u * 14);
+      const o = pw(
+        iu * iu * x0 + 2 * iu * u * mx + u * u * ex + nx * wob,
+        iu * iu * y0 + 2 * iu * u * my + u * u * ey + ny * wob
+      );
+      xs.push(o[0]); ys.push(o[1]);
+    }
+    const leaves = [];
+    [.30, .52, .74].forEach((lf, li) => {
+      const i = Math.round(lf * N);
+      const ax = xs[i], ay = ys[i];
+      const tx = xs[Math.min(N, i + 2)] - xs[Math.max(0, i - 2)];
+      const ty = ys[Math.min(N, i + 2)] - ys[Math.max(0, i - 2)];
+      const tl = Math.hypot(tx, ty) || 1;
+      const lx = -ty / tl, ly = tx / tl;
+      const side = li % 2 ? 1 : -1;
+      const ln = (40 + li * 12) * (base / 900 + .55) * (1 + .12 * Math.sin(t * 1.3 + li * 2));
+      const o = pw(ax + (tx / tl) * ln * .85 + lx * side * ln, ay + (ty / tl) * ln * .85 + ly * side * ln);
+      leaves.push({
+        ax: ax, ay: ay, ox: o[0], oy: o[1],
+        c1x: ax + lx * side * ln * 1.15, c1y: ay + ly * side * ln * 1.15,
+        c2x: ax + (tx / tl) * ln * .95 - lx * side * ln * .15, c2y: ay + (ty / tl) * ln * .95 - ly * side * ln * .15
+      });
+    });
+    return { xs: xs, ys: ys, leaves: leaves };
+  }
+
+  drawStem(oc, sp, lw, base) {
+    const xs = sp.xs, ys = sp.ys, N = xs.length - 1;
+    const wBase = Math.max(1.6, base / 260);
+    const L = [], Rr = [];
+    for (let i = 0; i <= N; i++) {
+      const tx = xs[Math.min(N, i + 1)] - xs[Math.max(0, i - 1)];
+      const ty = ys[Math.min(N, i + 1)] - ys[Math.max(0, i - 1)];
+      const tl = Math.hypot(tx, ty) || 1;
+      const w = wBase * (1 - .45 * i / N);
+      L.push([xs[i] - ty / tl * w, ys[i] + tx / tl * w]);
+      Rr.push([xs[i] + ty / tl * w, ys[i] - tx / tl * w]);
+    }
+    oc.globalAlpha = .9;
+    oc.lineWidth = lw * .9;
+    oc.beginPath();
+    L.forEach((p, i) => i ? oc.lineTo(p[0], p[1]) : oc.moveTo(p[0], p[1]));
+    oc.stroke();
+    oc.beginPath();
+    Rr.forEach((p, i) => i ? oc.lineTo(p[0], p[1]) : oc.moveTo(p[0], p[1]));
+    oc.stroke();
+    sp.leaves.forEach(f => {
+      const path = new Path2D();
+      path.moveTo(f.ax, f.ay);
+      path.quadraticCurveTo(f.c1x, f.c1y, f.ox, f.oy);
+      path.quadraticCurveTo(f.c2x, f.c2y, f.ax, f.ay);
+      oc.globalCompositeOperation = 'destination-out';
+      oc.globalAlpha = 1;
+      oc.fill(path);
+      oc.globalCompositeOperation = 'source-over';
+      oc.globalAlpha = .9;
+      oc.lineWidth = lw * .9;
+      oc.stroke(path);
+      oc.globalAlpha = .4;
+      oc.beginPath();
+      oc.moveTo(f.ax, f.ay);
+      oc.quadraticCurveTo((f.c1x + f.c2x) / 2, (f.c1y + f.c2y) / 2, f.ox, f.oy);
+      oc.stroke();
+    });
+    oc.globalAlpha = 1;
+  }
 
   /* ---------------- contact form ---------------- */
 
