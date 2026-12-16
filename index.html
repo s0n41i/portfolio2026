@@ -68,8 +68,6 @@
           transition: max-width .6s cubic-bezier(.2,.7,.2,1), opacity .4s ease, margin .6s cubic-bezier(.2,.7,.2,1); }
         .om-rail .om-card { transition: opacity .6s ease; }
         .om-panel::-webkit-scrollbar { display: none; }
-        .om-arrow-inv { border-color: color-mix(in srgb, currentColor 45%, transparent); color: inherit; }
-        .om-arrow-inv:hover { color: inherit; border-color: currentColor; background: color-mix(in srgb, currentColor 12%, transparent); }
         .om-next .om-next-thumb img { transition: transform 1s cubic-bezier(.2,.7,.2,1); }
         .om-next:hover { color: inherit; }
         .om-body > * { animation: om-rise .8s cubic-bezier(.22,.7,.2,1) both; }
@@ -82,6 +80,8 @@
           font: 400 15px 'Poppins', sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
           transition: border-color .4s ease, color .4s ease, background .4s ease; }
         .om-arrow:hover { border-color: #B33463; color: #B33463; }
+        .om-arrow.om-arrow-inv { color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent); transition: border-color .4s ease, background .4s ease, color .7s ease; }
+        .om-arrow.om-arrow-inv:hover { color: inherit; border-color: currentColor; background: color-mix(in srgb, currentColor 14%, transparent); }
         a:focus-visible, button:focus-visible { outline: 1.5px solid #B33463; outline-offset: 4px; }
         input:focus, textarea:focus { border-bottom-color: #14140F !important; }
 
@@ -318,11 +318,11 @@
 
       <sc-if value="{{ hasOpen }}">
         <div ref="{{ panelRef }}" class="om-panel" role="dialog" aria-modal="true" aria-label="{{ cur.title }}"
-          style="position: absolute; inset: 0; z-index: 12; background: {{ cur.bg }}; color: {{ cur.fg }}; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;">
+          style="position: absolute; inset: 0; z-index: 12; background: {{ cur.bg }}; color: {{ cur.fg }}; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; transition: background-color .7s cubic-bezier(.4,0,.2,1), color .7s cubic-bezier(.4,0,.2,1);">
           <div style="display: grid; grid-template-columns: {{ panelCols }}; min-height: 100%;">
 
             <div style="position: {{ heroPos }}; top: 0; height: {{ heroH }}; padding: {{ heroPad }}; box-sizing: border-box;">
-              <div ref="{{ heroRef }}" style="position: relative; width: 100%; height: 100%; overflow: hidden; background: {{ cur.bg2 }}; visibility: {{ heroVis }};">
+              <div ref="{{ heroRef }}" style="position: relative; width: 100%; height: 100%; overflow: hidden; background: {{ cur.bg2 }}; visibility: {{ heroVis }}; transition: background-color .7s ease;">
                 <img sc-camel-src="{{ cur.coverFull }}" alt="{{ cur.alt }}"
                   style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ cur.pos }};" />
               </div>
@@ -840,22 +840,34 @@ class Component extends DCLogic {
     j = (j + n) % n;
     if (this.busy || j === this.state.open) return;
     if (push !== false) this.push('design', j);
-    const panel = this.panelRef.current;
+    const dir = j === (this.state.open + 1) % n ? 1 : -1;
+    const panel = this.panelRef.current, hero = this.heroRef.current, body = this.bodyRef.current;
     this.busy = true;
-    const swap = () => {
+    // start loading the next hero now so it is ready by the time it fades in
+    const pre = new Image();
+    pre.src = PROJECTS[j].coverFull;
+    const ready = Promise.race([pre.decode ? pre.decode().catch(() => {}) : Promise.resolve(), new Promise(r => setTimeout(r, 300))]);
+    if (!panel || this.rm) {
+      this.setState({ open: j, zoom: null }, () => { if (panel) panel.scrollTop = 0; this.scrollToCard(j, true); this.busy = false; });
+      return;
+    }
+    const OUT = 'cubic-bezier(.4,0,.6,1)';
+    const outs = [];
+    if (hero) outs.push(hero.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-dir * 22) + 'px) scale(.99)' }], { duration: 340, easing: OUT, fill: 'forwards' }));
+    if (body) outs.push(body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-dir * 22) + 'px)' }], { duration: 300, easing: OUT, fill: 'forwards' }));
+    if (panel.scrollTop > 0) panel.scrollTo({ top: 0, behavior: 'smooth' });
+    Promise.all(outs.map(a => a.finished)).then(() => ready).then(() => {
+      // the panel's background and text colour glide to the new project's palette via CSS
       this.setState({ open: j, zoom: null }, () => {
-        const p = this.panelRef.current;
-        if (p) {
-          p.scrollTop = 0;
-          p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: this.rm ? 150 : 520, easing: EASE });
-        }
+        panel.scrollTop = 0;
+        const h = this.heroRef.current, b = this.bodyRef.current;
+        if (h) h.animate([{ opacity: 0, transform: 'translateX(' + (dir * 30) + 'px) scale(1.015)' }, { opacity: 1, transform: 'none' }], { duration: 820, easing: EASE, fill: 'backwards' });
+        if (b) b.animate([{ opacity: 0, transform: 'translateX(' + (dir * 30) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 760, delay: 90, easing: EASE, fill: 'backwards' });
+        outs.forEach(a => a.cancel());
         this.scrollToCard(j, true);
-        this.busy = false;
+        setTimeout(() => { this.busy = false; }, 250);
       });
-    };
-    if (!panel || this.rm) return swap();
-    const a = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
-    a.onfinish = () => { swap(); a.cancel(); };
+    });
   }
 
   /* ---------------- lightbox ---------------- */
