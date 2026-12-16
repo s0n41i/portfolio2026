@@ -58,6 +58,47 @@
           -webkit-overflow-scrolling: touch;
         }
 
+        @keyframes om-fade { from { opacity: 0; } to { opacity: 1; } }
+
+        .om-card { outline: none; }
+        .om-card:focus-visible { outline: 1.5px solid #B33463; outline-offset: 10px; }
+        .om-img { transition: transform 1.2s cubic-bezier(.2,.7,.2,1), filter .8s ease; will-change: transform; }
+        .om-title { display: inline-flex; align-items: baseline; gap: 0; }
+        .om-view { font-style: normal; display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; color: #B33463;
+          transition: max-width .6s cubic-bezier(.2,.7,.2,1), opacity .4s ease, margin .6s cubic-bezier(.2,.7,.2,1); }
+        .om-rail .om-card { transition: opacity .6s ease; }
+        .om-panel::-webkit-scrollbar { display: none; }
+        .om-arrow-inv { border-color: color-mix(in srgb, currentColor 45%, transparent); color: inherit; }
+        .om-arrow-inv:hover { color: inherit; border-color: currentColor; background: color-mix(in srgb, currentColor 12%, transparent); }
+        .om-next .om-next-thumb img { transition: transform 1s cubic-bezier(.2,.7,.2,1); }
+        .om-next:hover { color: inherit; }
+        .om-body > * { animation: om-rise .8s cubic-bezier(.22,.7,.2,1) both; }
+        .om-body > *:nth-child(2) { animation-delay: .08s; }
+        .om-body > *:nth-child(3) { animation-delay: .16s; }
+        .om-body > *:nth-child(4) { animation-delay: .24s; }
+        .om-body > *:nth-child(5) { animation-delay: .32s; }
+        .om-thumb { cursor: zoom-in; transition: transform .7s cubic-bezier(.2,.7,.2,1), opacity .4s ease; }
+        .om-arrow { background: none; border: 1px solid #14140F33; color: #14140F; width: 38px; height: 38px; border-radius: 50%;
+          font: 400 15px 'Poppins', sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+          transition: border-color .4s ease, color .4s ease, background .4s ease; }
+        .om-arrow:hover { border-color: #B33463; color: #B33463; }
+        a:focus-visible, button:focus-visible { outline: 1.5px solid #B33463; outline-offset: 4px; }
+        input:focus, textarea:focus { border-bottom-color: #14140F !important; }
+
+        @media (hover: hover) {
+          .om-card:hover .om-img { transform: scale(1.035); }
+          .om-card:hover .om-view, .om-card:focus-visible .om-view { max-width: 8em; opacity: 1; margin-left: 14px; }
+          .om-thumb:hover { transform: scale(1.05); }
+          .om-rail:hover .om-card { opacity: .5; }
+          .om-rail .om-card:hover, .om-rail .om-card:focus-visible { opacity: 1; }
+          .om-next:hover .om-next-thumb img { transform: scale(1.08); }
+        }
+        .om-card:focus-visible .om-view { max-width: 8em; opacity: 1; margin-left: 14px; }
+
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .2s !important; }
+        }
+
         @keyframes om-rise {
           from {
             opacity: 0;
@@ -81,6 +122,7 @@
       <canvas ref="{{ farRef }}"
         style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;"></canvas>
 
+      <div style="opacity: {{ pageOp }}; transition: opacity .3s cubic-bezier(.4,0,.2,1);">
       <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
         <div
           style="position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(20px, 3vw, 40px) clamp(20px, 4vw, 56px); animation: om-rise .95s cubic-bezier(.22,.7,.2,1) .16s both;">
@@ -123,223 +165,47 @@
           style="position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; animation: om-rise .95s cubic-bezier(.22,.7,.2,1) .16s both;">
 
           <div
-            style="display: flex; justify-content: space-between; align-items: baseline; padding: clamp(20px, 3vw, 40px) clamp(20px, 4vw, 56px) 18px; font-size: 13px; letter-spacing: .18em; text-transform: uppercase;">
+            style="display: flex; justify-content: space-between; align-items: center; padding: clamp(20px, 3vw, 40px) clamp(20px, 4vw, 56px) 18px; font-size: 13px; letter-spacing: .18em; text-transform: uppercase;">
             <a href="#" onClick="{{ goCover }}"
-              style="font-weight: 500; display: inline-flex; align-items: center; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
+              style="font-weight: 500; display: inline-flex; align-items: center; text-shadow: 0 0 10px #EFEDE6, 0 0 10px #EFEDE6, 0 0 18px #EFEDE6; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
               style-hover="color: #B33463;">← return to home</a>
+            <div style="display: flex; align-items: center; gap: 18px;">
+              <span ref="{{ countRef }}" style="font-variant-numeric: tabular-nums; opacity: .55;">01 / 05</span>
+              <sc-if value="{{ showArrows }}">
+                <span style="display: inline-flex; gap: 8px;">
+                  <button type="button" class="om-arrow" onClick="{{ prevCard }}" aria-label="previous project">←</button>
+                  <button type="button" class="om-arrow" onClick="{{ nextCard }}" aria-label="next project">→</button>
+                </span>
+              </sc-if>
+            </div>
           </div>
 
           <div class="om-rail" ref="{{ railRef }}"
-            style="flex: 1; min-height: 0; display: flex; flex-direction: {{ railDir }}; align-items: center; gap: {{ railGap }}; overflow-x: {{ railOX }}; overflow-y: {{ railOY }}; padding: {{ railPad }}; perspective: 2200px; scroll-snap-type: {{ railSnap }}; scrollbar-width: none;">
-
-            <div onClick="{{ flip0 }}"
-              style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; scroll-snap-align: center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.2,.75,.15,1); cursor: pointer; transform: {{ tf0 }};">
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 14px;">
-                <div style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;"><img
-                    src="uploads/generated-image-ms76nfky83jyjmk4t222spbdvd863c6y.png" alt="Sunny, a soft social robot"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
+            style="flex: 1; min-height: 0; display: flex; flex-direction: {{ railDir }}; align-items: center; gap: {{ railGap }}; overflow-x: {{ railOX }}; overflow-y: {{ railOY }}; padding: {{ railPad }}; scroll-snap-type: {{ railSnap }}; scrollbar-width: none;">
+            <sc-for list="{{ projects }}" as="p">
+              <div class="om-card" data-card="{{ p.i }}" tabindex="0" role="button" aria-label="{{ p.label }}"
+                onClick="{{ p.open }}"
+                style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; display: flex; flex-direction: column; gap: 14px; cursor: pointer; scroll-snap-align: center;">
+                <div class="om-media" data-media="{{ p.i }}"
+                  style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;">
+                  <img class="om-img" sc-camel-src="{{ p.cover }}" alt="{{ p.alt }}"
+                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ p.pos }};" />
+                </div>
                 <div
                   style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
-                  <span>01 · sunny</span><span style="opacity: .45;">robotics / 2026</span>
+                  <span class="om-title">{{ p.name }}<i class="om-view">view&nbsp;→</i></span>
+                  <span style="opacity: .45;">{{ p.tag }} / {{ p.year }}</span>
                 </div>
               </div>
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); overflow-y: auto; overscroll-behavior: contain; background: #3F5646; color: #EFEDE6; padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; gap: 18px;">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
-                  <span>01 · sunny</span><span>robotics / 2026</span>
-                </div>
-                <p
-                  style="margin: 0; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55; letter-spacing: -.01em; text-wrap: pretty; max-width: 42ch;">
-                  Co-designed alongside dementia caregivers, Sunny is a soft social robot created to comfort patients
-                  experiencing high levels of agitation. Sunny is heated, has a heartbeat, and breathes, to not only
-                  calm patients, but provide them with companionship.</p>
-                <div
-                  style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; height: clamp(96px, 16vh, 150px);">
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #34493A;"><img
-                      src="uploads/sunny with old woman.png" alt="Sunny held by a caregiver"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #34493A;"><img
-                      src="uploads/Patel_Sonali_BodyImage_1.jpg" alt="Sunny lying across a stool"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #34493A;"><img
-                      src="uploads/sunny beige.png" alt="Sunny seated"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%;" />
-                  </div>
-                </div>
-                <span
-                  style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .4; font-family: 'Poppins', sans-serif;">{{
-                  closeHint }}</span>
+            </sc-for>
+          </div>
+
+          <div style="padding: 0 clamp(20px, 4vw, 56px) clamp(18px, 3vh, 34px);">
+            <div style="position: relative; height: 1px; background: #14140F1F; overflow: hidden;">
+              <div ref="{{ progRef }}"
+                style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #14140F; transform-origin: 0 50%; transform: scaleX(.2);">
               </div>
             </div>
-
-            <div onClick="{{ flip1 }}"
-              style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; scroll-snap-align: center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.2,.75,.15,1); cursor: pointer; transform: {{ tf1 }};">
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 14px;">
-                <div style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;"><img
-                    src="uploads/editor mockup.png" alt="siliXon PCB editor on a laptop"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
-                  <span>02 · siliXon</span><span style="opacity: .45;">UI design / 2026</span>
-                </div>
-              </div>
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); overflow-y: auto; overscroll-behavior: contain; background: #14140F; color: #EFEDE6; padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; gap: 18px;">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
-                  <span>02 · siliXon</span><span>UI design / 2026</span>
-                </div>
-                <p
-                  style="margin: 0; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55; letter-spacing: -.01em; text-wrap: pretty; max-width: 42ch;">
-                  At siliXon, I led the UX strategy and interface architecture to translate complex software into an
-                  intuitive tool for hardware creation — bridging conversational prompts and vector PCB layouts for
-                  everyone from novices to veteran engineers.</p>
-                <div
-                  style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; height: clamp(96px, 16vh, 150px);">
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #24241D;"><img
-                      src="uploads/Screenshot 2026-08-04 at 12.11.46.png" alt="siliXon PCB editor with component list"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #24241D;"><img
-                      src="uploads/homepage mockup.png" alt="siliXon projects dashboard on a laptop"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #24241D;"><img
-                      src="uploads/shot-properties.png" alt="siliXon properties panel detail"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                </div>
-                <span
-                  style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .4; font-family: 'Poppins', sans-serif;">{{
-                  closeHint }}</span>
-              </div>
-            </div>
-
-            <div onClick="{{ flip2 }}"
-              style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; scroll-snap-align: center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.2,.75,.15,1); cursor: pointer; transform: {{ tf2 }};">
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 14px;">
-                <div style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;"><img
-                    src="uploads/O_LiterSEA.jpg" alt="Hands assembling the literaSEA sea plant growth kit"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
-                  <span>03 · literaSEA</span><span style="opacity: .45;">eco design / 2024</span>
-                </div>
-              </div>
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); overflow-y: auto; overscroll-behavior: contain; background: #CDCCCC; color: #14140F; padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; gap: 18px;">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
-                  <span>03 · literaSEA</span><span>eco design / 2024</span>
-                </div>
-                <p
-                  style="margin: 0; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55; letter-spacing: -.01em; text-wrap: pretty; max-width: 42ch;">
-                  Based on six weeks of intensive field research into Barbadian marine relationships and hidden
-                  pollution, this project pairs an ocean literacy app with a physical sea plant growth kit. It empowers
-                  Barbadian youth to learn, cultivate coral or seamoss, track real-world impact, and actively protect
-                  local waters.</p>
-                <div
-                  style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; height: clamp(96px, 16vh, 150px);">
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #D6D2C6;"><img
-                      src="uploads/generated-image-ms796czag1cyazdwf5fhmd518d878t9p.png"
-                      alt="Kids assembling the literaSEA kit with the growth instructions"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #D6D2C6;"><img
-                      src="uploads/3_ Literasea packaging details.png"
-                      alt="literaSEA packaging, growth kit booklet and app detail"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                </div>
-                <span
-                  style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .4; font-family: 'Poppins', sans-serif;">{{
-                  closeHint }}</span>
-              </div>
-            </div>
-
-            <div onClick="{{ flip3 }}"
-              style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; scroll-snap-align: center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.2,.75,.15,1); cursor: pointer; transform: {{ tf3 }};">
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 14px;">
-                <div style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;"><img
-                    src="uploads/ExhaleBanner.jpg" alt="Revivele exhale jar styled with flowers"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
-                  <span>04 · revivele</span><span style="opacity: .45;">packaging / 2023</span>
-                </div>
-              </div>
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); overflow-y: auto; overscroll-behavior: contain; background: #BCACB6; color: #14140F; padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; gap: 18px;">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
-                  <span>04 · revivele</span><span>packaging / 2023</span>
-                </div>
-                <p
-                  style="margin: 0; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55; letter-spacing: -.01em; text-wrap: pretty; max-width: 42ch;">
-                  Directed the visual identity and digital presence for Revivele, a women&rsquo;s health and wellness
-                  brand. Working alongside the marketing team, I led the end-to-end design of the e-commerce platform
-                  while translating the brand&rsquo;s mission into physical packaging and digital campaign graphics.</p>
-                <div
-                  style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; height: clamp(96px, 16vh, 150px);">
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #A6969F;"><img
-                      src="uploads/82BrilliantImages copy (2).jpg" alt="Full Revivele product lineup"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #A6969F;"><img
-                      src="uploads/Revivele 3.png" alt="Revivele e-commerce website design"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                </div>
-                <span
-                  style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .4; font-family: 'Poppins', sans-serif;">{{
-                  closeHint }}</span>
-              </div>
-            </div>
-
-            <div onClick="{{ flip4 }}"
-              style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; scroll-snap-align: center; transform-style: preserve-3d; transition: transform 1.05s cubic-bezier(.2,.75,.15,1); cursor: pointer; transform: {{ tf4 }};">
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 14px;">
-                <div style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;"><img
-                    src="uploads/generated-image-ms72cg9n21sp57xrt0m294kdn1878mrh.png"
-                    alt="Omnihealth device and sensor puck styled on a shelf"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"></div>
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
-                  <span>05 · Omnihealth</span><span style="opacity: .45;">Speculative / 2025</span>
-                </div>
-              </div>
-              <div
-                style="position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(180deg); overflow-y: auto; overscroll-behavior: contain; background: #DCD3C9; color: #14140F; padding: clamp(20px, 2.4vw, 30px); display: flex; flex-direction: column; gap: 18px;">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
-                  <span>05 · Omnihealth</span><span>Speculative / 2025</span>
-                </div>
-                <p
-                  style="margin: 0; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55; letter-spacing: -.01em; text-wrap: pretty; max-width: 42ch;">
-                  A speculative project exploring hyper-commodified, home-based care. As clinical medicine shifts from
-                  public institutions into private spaces, health becomes consumer wellness. Centered on a domestic pod
-                  integrating diagnostics, monitoring, and passive treatment, Omnihealth critically examines
-                  subscription-driven, privatized care ecosystems.</p>
-                <div
-                  style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; height: clamp(96px, 16vh, 150px);">
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #DCD3C9;"><img
-                      src="uploads/Screenshot 2025-04-11 at 8.14.43 PM.png"
-                      alt="Hand holding the Omnihealth diagnostic puck"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #DCD3C9;"><img
-                      src="uploads/Screenshot 2025-04-09 at 3.05.12 PM.png"
-                      alt="Omnihealth pod integrated into a domestic living room"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                  <div style="position: relative; min-width: 0; overflow: hidden; background: #DCD3C9;"><img
-                      src="uploads/Screenshot 2025-04-11 at 8.15.00 PM.png"
-                      alt="Omnihealth device and diagnostic puck on a counter"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" /></div>
-                </div>
-                <span
-                  style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .4; font-family: 'Poppins', sans-serif;">{{
-                  closeHint }}</span>
-              </div>
-            </div>
-
           </div>
 
         </div>
@@ -351,7 +217,7 @@
           <div
             style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: .18em; text-transform: uppercase;">
             <a href="#" onClick="{{ goCover }}"
-              style="font-weight: 500; display: inline-flex; align-items: center; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
+              style="font-weight: 500; display: inline-flex; align-items: center; text-shadow: 0 0 10px #EFEDE6, 0 0 10px #EFEDE6, 0 0 18px #EFEDE6; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
               style-hover="color: #B33463;">← return to home</a>
           </div>
           <div
@@ -408,7 +274,7 @@
           <div
             style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: .18em; text-transform: uppercase;">
             <a href="#" onClick="{{ goCover }}"
-              style="font-weight: 500; display: inline-flex; align-items: center; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
+              style="font-weight: 500; display: inline-flex; align-items: center; text-shadow: 0 0 10px #EFEDE6, 0 0 10px #EFEDE6, 0 0 18px #EFEDE6; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
               style-hover="color: #B33463;">← return to home</a>
           </div>
           <div
@@ -448,6 +314,82 @@
         </div>
       </sc-if>
 
+      </div>
+
+      <sc-if value="{{ hasOpen }}">
+        <div ref="{{ panelRef }}" class="om-panel" role="dialog" aria-modal="true" aria-label="{{ cur.title }}"
+          style="position: absolute; inset: 0; z-index: 12; background: {{ cur.bg }}; color: {{ cur.fg }}; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;">
+          <div style="display: grid; grid-template-columns: {{ panelCols }}; min-height: 100%;">
+
+            <div style="position: {{ heroPos }}; top: 0; height: {{ heroH }}; padding: {{ heroPad }}; box-sizing: border-box;">
+              <div ref="{{ heroRef }}" style="position: relative; width: 100%; height: 100%; overflow: hidden; background: {{ cur.bg2 }}; visibility: {{ heroVis }};">
+                <img sc-camel-src="{{ cur.coverFull }}" alt="{{ cur.alt }}"
+                  style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ cur.pos }};" />
+              </div>
+            </div>
+
+            <div ref="{{ bodyRef }}" class="om-body"
+              style="display: flex; flex-direction: column; gap: clamp(28px, 4vh, 48px); padding: {{ bodyPad }}; min-width: 0;">
+
+              <div
+                style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: .18em; text-transform: uppercase;">
+                <span style="opacity: .6; font-variant-numeric: tabular-nums;">{{ cur.num }} / 05</span>
+                <span style="display: inline-flex; gap: 8px;">
+                  <button type="button" class="om-arrow om-arrow-inv" onClick="{{ prevProject }}" aria-label="previous project">←</button>
+                  <button type="button" class="om-arrow om-arrow-inv" onClick="{{ nextProject }}" aria-label="next project">→</button>
+                  <button type="button" class="om-arrow om-arrow-inv" onClick="{{ closeProject }}" aria-label="close project">✕</button>
+                </span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 14px;">
+                <h1
+                  style="margin: 0; font-weight: 400; font-size: clamp(54px, 8vw, 132px); line-height: .9; letter-spacing: -.05em;">
+                  {{ cur.title }}</h1>
+                <div style="display: flex; gap: 22px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; opacity: .6;">
+                  <span>{{ cur.tag }}</span><span>{{ cur.year }}</span>
+                </div>
+              </div>
+
+              <p
+                style="margin: 0; font-size: clamp(17px, 1.55vw, 22px); line-height: 1.6; letter-spacing: -.01em; text-wrap: pretty; max-width: 40ch;">
+                {{ cur.text }}</p>
+
+              <div style="column-count: {{ galCols }}; column-gap: 14px;">
+                <sc-for list="{{ cur.gallery }}" as="g">
+                  <figure style="margin: 0 0 14px; break-inside: avoid; overflow: hidden; background: {{ cur.bg2 }};">
+                    <img class="om-thumb" data-zoom="" data-full="{{ g.full }}" sc-camel-src="{{ g.src }}" alt="{{ g.alt }}"
+                      loading="lazy" style="display: block; width: 100%; height: auto;" />
+                  </figure>
+                </sc-for>
+              </div>
+
+              <a href="#" onClick="{{ nextProject }}" class="om-next"
+                style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 22px; border-top: 1px solid currentColor; color: inherit;">
+                <span style="display: flex; flex-direction: column; gap: 6px;">
+                  <span style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .55;">next project</span>
+                  <span style="font-size: clamp(30px, 3.6vw, 56px); line-height: 1; letter-spacing: -.045em;">{{ nxt.title }}</span>
+                </span>
+                <span class="om-next-thumb" style="position: relative; flex: 0 0 auto; width: clamp(70px, 8vw, 120px); aspect-ratio: 1; overflow: hidden;">
+                  <img sc-camel-src="{{ nxt.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" />
+                </span>
+              </a>
+
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ hasZoom }}">
+        <div onClick="{{ closeZoom }}" role="dialog" aria-label="enlarged image"
+          style="position: absolute; inset: 0; z-index: 20; background: rgba(239,237,230,.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: clamp(16px, 5vw, 72px); cursor: zoom-out; animation: om-fade .35s ease both;">
+          <img sc-camel-src="{{ zoomSrc }}" alt="{{ zoomAlt }}"
+            style="max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 30px 60px -24px rgba(20,20,15,.45); animation: om-rise .5s cubic-bezier(.22,.7,.2,1) both;" />
+          <div style="position: absolute; left: 0; right: 0; bottom: clamp(14px, 2.5vh, 28px); display: flex; justify-content: center; gap: 22px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .55;">
+            <span>{{ zoomCount }}</span><span>{{ zoomHint }}</span>
+          </div>
+        </div>
+      </sc-if>
+
       <canvas ref="{{ nearRef }}"
         style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none;"></canvas>
 
@@ -455,19 +397,79 @@
 
   </x-dc>
   <script type="text/x-dc" data-dc-script
-    data-props="{&quot;motion&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.7,&quot;min&quot;:0.2,&quot;max&quot;:2,&quot;step&quot;:0.1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Flower animation&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0.4,&quot;max&quot;:1,&quot;step&quot;:0.05,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Flower animation&quot;},&quot;glyphSet&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;digits&quot;,&quot;dots&quot;,&quot;strokes&quot;],&quot;default&quot;:&quot;digits&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Flower animation&quot;}}">
+    data-props="{&quot;motion&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.7,&quot;min&quot;:0.2,&quot;max&quot;:2,&quot;step&quot;:0.1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Flower animation&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0.4,&quot;max&quot;:1,&quot;step&quot;:0.05,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Flower animation&quot;},&quot;glyphSet&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;outline&quot;,&quot;digits&quot;,&quot;dots&quot;,&quot;strokes&quot;],&quot;default&quot;:&quot;outline&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Flower animation&quot;}}">
 const BG = '#EFEDE6';
 const INK = '#14140F';
 const GLYPH_SETS = {
-  digits: ['\u00b7', ':', '1', '7', '3', '6', '0', '8'],
-  dots: ['\u00b7', '\u2218', '+', '\u2217', '\u2022', '\u25cf'],
-  strokes: ['\u00b7', '/', '|', '\\', 'X', '#']
+  outline: ['·', '1', '1', '4', '4', '0', '4'],
+  digits: ['·', ':', '1', '7', '3', '6', '0', '8'],
+  dots: ['·', '∘', '+', '∗', '•', '●'],
+  strokes: ['·', '/', '|', '\\', 'X', '#']
 };
-const GLYPHS = ['\u00b7', ':', '1', '7', '3', '6', '0', '8', '\u2218', '+', '\u2217', '\u2022', '\u25cf', '/', '|', '\\', 'X', '#'];
-const SIZES = [7, 9, 11, 13];
-const SRC = 'uploads/pasted-1785767495637-0.png';
+const GLYPHS = [...new Set(Object.values(GLYPH_SETS).flat())];
+const SIZES = [8, 10, 12];
+const PAGES = ['cover', 'design', 'about', 'contact'];
 
-const CROP = { x: .015, y: .43, w: .68, h: .54 };
+const IMG = s => 'img/' + s + '.webp';
+const FULL = s => 'img/' + s + '-full.webp';
+const PROJECTS = [
+  {
+    key: 'sunny', title: 'sunny', tag: 'robotics', year: '2026', bg: '#3F5646', bg2: '#34493A', fg: '#EFEDE6',
+    cover: 'generated-image-ms76nfky83jyjmk4t222spbdvd863c6y', alt: 'Sunny, a soft social robot', pos: '50% 40%',
+    text: 'Co-designed alongside dementia caregivers, Sunny is a soft social robot created to comfort patients experiencing high levels of agitation. Sunny is heated, has a heartbeat, and breathes, to not only calm patients, but provide them with companionship.',
+    gallery: [
+      ['sunny-with-old-woman', 'Sunny held by a caregiver'],
+      ['patel-sonali-bodyimage-1', 'Sunny lying across a stool'],
+      ['sunny-beige', 'Sunny seated']
+    ]
+  },
+  {
+    key: 'silixon', title: 'siliXon', tag: 'UI design', year: '2026', bg: '#14140F', bg2: '#24241D', fg: '#EFEDE6',
+    cover: 'editor-mockup', alt: 'siliXon PCB editor on a laptop', pos: '50% 50%',
+    text: 'At siliXon, I led the UX strategy and interface architecture to translate complex software into an intuitive tool for hardware creation — bridging conversational prompts and vector PCB layouts for everyone from novices to veteran engineers.',
+    gallery: [
+      ['homepage-mockup', 'siliXon projects dashboard on a laptop'],
+      ['screenshot-2026-08-04-at-12-11-46', 'siliXon PCB editor with component list'],
+      ['shot-properties', 'siliXon properties panel detail']
+    ]
+  },
+  {
+    key: 'literasea', title: 'literaSEA', tag: 'eco design', year: '2024', bg: '#CDCCCC', bg2: '#D6D2C6', fg: '#14140F',
+    cover: 'o-litersea', alt: 'Hands assembling the literaSEA sea plant growth kit', pos: '45% 50%',
+    text: 'Based on six weeks of intensive field research into Barbadian marine relationships and hidden pollution, this project pairs an ocean literacy app with a physical sea plant growth kit. It empowers Barbadian youth to learn, cultivate coral or seamoss, track real-world impact, and actively protect local waters.',
+    gallery: [
+      ['generated-image-ms796czag1cyazdwf5fhmd518d878t9p', 'Kids assembling the literaSEA kit with the growth instructions'],
+      ['generated-image-ms73wchrkkvzyywxekz33xnakx879v4z', 'The literaSEA growth tank among plants'],
+      ['3-literasea-packaging-details', 'literaSEA packaging, growth kit booklet and app detail']
+    ]
+  },
+  {
+    key: 'revivele', title: 'revivele', tag: 'packaging', year: '2023', bg: '#BCACB6', bg2: '#A6969F', fg: '#14140F',
+    cover: 'exhalebanner', alt: 'Revivele exhale jar styled with flowers', pos: '60% 50%',
+    text: 'Directed the visual identity and digital presence for Revivele, a women’s health and wellness brand. Working alongside the marketing team, I led the end-to-end design of the e-commerce platform while translating the brand’s mission into physical packaging and digital campaign graphics.',
+    gallery: [
+      ['dsc01580-1-1', 'Revivele jars and pouch with cotton'],
+      ['exhaleupright', 'Revivele exhale jar'],
+      ['82brilliantimages-copy-2', 'Full Revivele product lineup'],
+      ['revivele-3', 'Revivele e-commerce website design']
+    ]
+  },
+  {
+    key: 'omnihealth', title: 'Omnihealth', tag: 'speculative', year: '2025', bg: '#DCD3C9', bg2: '#CFC5B9', fg: '#14140F',
+    cover: 'generated-image-ms72cg9n21sp57xrt0m294kdn1878mrh', alt: 'Omnihealth device and sensor puck styled on a shelf', pos: '50% 50%',
+    text: 'A speculative project exploring hyper-commodified, home-based care. As clinical medicine shifts from public institutions into private spaces, health becomes consumer wellness. Centered on a domestic pod integrating diagnostics, monitoring, and passive treatment, Omnihealth critically examines subscription-driven, privatized care ecosystems.',
+    gallery: [
+      ['screenshot-2025-04-09-at-1-25-46-pm', 'Hand holding the Omnihealth puck'],
+      ['screenshot-2025-04-09-at-3-05-12-pm', 'Omnihealth pod integrated into a domestic living room'],
+      ['screenshot-2025-04-11-at-8-14-43-pm', 'Hand holding the glowing Omnihealth diagnostic puck'],
+      ['screenshot-2025-04-11-at-8-15-00-pm', 'Omnihealth device and diagnostic puck on a counter']
+    ]
+  }
+].map((p, i) => ({
+  ...p, i: i, num: String(i + 1).padStart(2, '0'),
+  coverSrc: IMG(p.cover), coverFull: FULL(p.cover),
+  galleryV: p.gallery.map(g => ({ src: IMG(g[0]), full: FULL(g[0]), alt: g[1] }))
+}));
 
 const LAYOUTS = {
   cover: [
@@ -524,99 +526,195 @@ const LAYOUTS_M = {
 };
 
 const isNarrow = () => window.innerWidth < 760;
+const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const EASE = 'cubic-bezier(.2,.75,.15,1)';
+
+function parseHash() {
+  const h = (location.hash || '').replace(/^#\/?/, '').toLowerCase();
+  const [pg, proj] = h.split('/');
+  const page = pg === 'social' ? 'contact' : (PAGES.includes(pg) ? pg : 'cover');
+  const pi = page === 'design' && proj ? PROJECTS.findIndex(p => p.key === proj) : -1;
+  return { page: page, open: pi };
+}
+function hashFor(page, open) {
+  if (page === 'cover') return location.pathname + location.search;
+  return '#' + page + (page === 'design' && open >= 0 ? '/' + PROJECTS[open].key : '');
+}
+const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 
 class Component extends DCLogic {
-  state = { page: 'cover', flipped: -1, form: { name: '', email: '', message: '' }, sent: false, sending: false, sendError: '', mob: isNarrow() };
+  state = (() => {
+    const h = parseHash();
+    return {
+      page: h.page, open: h.open, heroVis: 'visible', pageOp: 1, zoom: null,
+      form: { name: '', email: '', message: '' }, sent: false, sending: false, sendError: '', mob: isNarrow()
+    };
+  })();
 
   L(page) { return (this.mob ? LAYOUTS_M : LAYOUTS)[page] || LAYOUTS[page]; }
   farRef = React.createRef();
   nearRef = React.createRef();
-
   railRef = React.createRef();
+  progRef = React.createRef();
+  countRef = React.createRef();
+  panelRef = React.createRef();
+  heroRef = React.createRef();
+  bodyRef = React.createRef();
+
+  /* ---------------- rail (side-scrolling projects) ---------------- */
+
+  cards() { const r = this.railRef.current; return r ? [...r.querySelectorAll('[data-card]')] : []; }
+  cardTarget(i) {
+    const r = this.railRef.current, c = this.cards()[i];
+    if (!r || !c) return 0;
+    const rr = r.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    return this.mob
+      ? r.scrollTop + (cr.top + cr.height / 2) - (rr.top + rr.height / 2)
+      : r.scrollLeft + (cr.left + cr.width / 2) - (rr.left + rr.width / 2);
+  }
+  nearestCard() {
+    const r = this.railRef.current, cs = this.cards();
+    if (!r || !cs.length) return 0;
+    const rr = r.getBoundingClientRect();
+    const mid = this.mob ? rr.top + rr.height / 2 : rr.left + rr.width / 2;
+    let best = 0, bd = 1e9;
+    cs.forEach((c, i) => {
+      const cr = c.getBoundingClientRect();
+      const d = Math.abs((this.mob ? cr.top + cr.height / 2 : cr.left + cr.width / 2) - mid);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+  scrollToCard(i, instant) {
+    const r = this.railRef.current;
+    if (!r) return;
+    i = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    const t = this.cardTarget(i);
+    if (this.mob) r.scrollTo({ top: t, behavior: instant || this.rm ? 'auto' : 'smooth' });
+    else {
+      const max = r.scrollWidth - r.clientWidth;
+      this.railTarget = Math.max(0, Math.min(max, t));
+      if (instant) { r.scrollLeft = this.railTarget; this.lastSL = r.scrollLeft; }
+    }
+  }
+
   bindRail() {
-    if (this.railBound || this.mob) return;
+    if (this.railBound) return;
     this.railBound = true;
     this.railTarget = 0;
-    const onWheel = ev => {
+    const scrollableInside = (el, stop) => {
+      for (let n = el; n && n !== stop; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return true;
+      }
+      return false;
+    };
+    this.onWheel = ev => {
+      if (this.mob || this.state.page !== 'design' || this.state.open >= 0 || this.state.zoom) return;
       const rail = this.railRef.current;
-      if (!rail) return;
+      if (!rail || scrollableInside(ev.target, rail)) return;
       const d = Math.abs(ev.deltaY) > Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
       if (!d) return;
       const max = rail.scrollWidth - rail.clientWidth;
       if (max <= 1) return;
       ev.preventDefault();
-      ev.stopPropagation();
-      this.railTarget = Math.max(0, Math.min(max, this.railTarget + d));
+      this.railTarget = Math.max(0, Math.min(max, this.railTarget + d * (ev.deltaMode === 1 ? 32 : 1)));
     };
-    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    this.railTarget = this.railRef.current ? this.railRef.current.scrollLeft : 0;
+    window.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
     const loop = () => {
-      const r = this.railRef.current;
-      if (r) {
-        const max = r.scrollWidth - r.clientWidth;
-        this.railTarget = Math.max(0, Math.min(max, this.railTarget));
-        const cur = r.scrollLeft;
-        const diff = this.railTarget - cur;
-        if (Math.abs(diff) > 0.05) r.scrollLeft = cur + diff * 0.16;
-      }
       this.railRAF = requestAnimationFrame(loop);
+      const r = this.railRef.current;
+      if (!r) { this.lastSL = null; return; }
+      if (!this.mob) {
+        const max = r.scrollWidth - r.clientWidth;
+        // native scrolling (trackpad momentum, keyboard, focus) moved it: follow instead of fighting
+        if (this.lastSL != null && Math.abs(r.scrollLeft - this.lastSL) > 1.5) this.railTarget = r.scrollLeft;
+        this.railTarget = Math.max(0, Math.min(max, this.railTarget));
+        const diff = this.railTarget - r.scrollLeft;
+        if (Math.abs(diff) > 0.5) r.scrollLeft = r.scrollLeft + diff * (this.rm ? 1 : 0.14);
+        this.lastSL = r.scrollLeft;
+      }
+      const max = this.mob ? r.scrollHeight - r.clientHeight : r.scrollWidth - r.clientWidth;
+      const pos = this.mob ? r.scrollTop : r.scrollLeft;
+      const frac = max > 1 ? pos / max : 1;
+      const n = PROJECTS.length;
+      const prog = (1 / n) + (1 - 1 / n) * frac;
+      if (this.progRef.current && Math.abs(prog - (this.lastProg || 0)) > .001) {
+        this.progRef.current.style.transform = 'scaleX(' + prog.toFixed(4) + ')';
+        this.lastProg = prog;
+      }
+      const idx = this.nearestCard();
+      if (this.countRef.current && idx !== this.lastIdx) {
+        this.countRef.current.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
+        this.lastIdx = idx;
+      }
     };
     this.railRAF = requestAnimationFrame(loop);
   }
 
-  componentDidUpdate() { this.bindRail(); }
+  /* ---------------- lifecycle ---------------- */
 
   componentDidMount() {
     this.mob = this.state.mob;
+    this.rm = reduceMotion();
     this.bindRail();
     this.pts = [];
     this.sprites = null;
     this.pointer = { x: -9999, y: -9999 };
     this.agitation = 0;
     this.agitTarget = 0;
-    this.from = this.L('cover');
-    this.to = this.L('cover');
+    this.boxAmt = 0;
+    this.from = this.L(this.state.page);
+    this.to = this.L(this.state.page);
     this.tp = 1;
     this.nearAlpha = 1;
     this.farAlpha = 1;
     this.tap = null;
     this.last = 0;
+    this.off = document.createElement('canvas');
     this.resize();
     window.addEventListener('resize', this.resize);
     window.addEventListener('pointermove', this.onMove, { passive: true });
     window.addEventListener('pointerdown', this.onDown, { passive: true });
-
+    window.addEventListener('keydown', this.onKey);
+    window.addEventListener('popstate', this.onPop);
+    document.addEventListener('click', this.onZoomClick, true);
     this.buildSprites();
     this.buildFlower();
     this.raf = requestAnimationFrame(this.loop);
+    if (this.state.open >= 0) setTimeout(() => this.scrollToCard(this.state.open, true), 60);
   }
 
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
+    cancelAnimationFrame(this.railRAF);
     window.removeEventListener('resize', this.resize);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerdown', this.onDown);
+    window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('popstate', this.onPop);
+    window.removeEventListener('wheel', this.onWheel, { capture: true });
+    document.removeEventListener('click', this.onZoomClick, true);
   }
 
   resize = () => {
     const mob = isNarrow();
-    this.dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.3 : 1.75);
+    this.dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 1.75);
     this.W = window.innerWidth;
     this.H = window.innerHeight;
     if (mob !== this.mob) {
       this.mob = mob;
       this.from = this.to = this.L(this.state.page);
       this.tp = 1;
-      if (this.sprites) this.buildSprites();
       this.setState({ mob: mob });
     }
-    [this.farRef.current, this.nearRef.current].forEach(c => {
+    [this.farRef.current, this.nearRef.current, this.off].forEach(c => {
       if (!c) return;
       c.width = Math.round(this.W * this.dpr);
       c.height = Math.round(this.H * this.dpr);
-      const ctx = c.getContext('2d');
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.getContext('2d').setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     });
+    if (this.sprites) this.buildSprites();
   };
 
   onMove = e => {
@@ -632,64 +730,207 @@ class Component extends DCLogic {
     if (this.mob) { this.agitTarget = 1; clearTimeout(this.agitT); this.agitT = setTimeout(() => { this.agitTarget = 0; }, 900); }
   };
 
-  buildSprites() {
-    const makeChroma = () => {
-      const set = {};
-      GLYPHS.forEach(ch => {
-        set[ch] = SIZES.map(sz => {
-          const pad = Math.ceil(sz * 1.3);
-          const w = Math.ceil(sz * 0.9) + pad * 2;
-          const h = Math.ceil(sz * 1.1) + pad * 2;
-          const cv = document.createElement('canvas');
-          cv.width = Math.round(w * this.dpr);
-          cv.height = Math.round(h * this.dpr);
-          const g = cv.getContext('2d');
-          g.scale(this.dpr, this.dpr);
-          g.font = sz + 'px "Courier Prime", ui-monospace, monospace';
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          const cxp = w / 2, cyp = h / 2;
-          // glassy bloom under the glyph
-          g.save();
-          g.filter = 'blur(2px)';
-          g.globalAlpha = .5;
-          g.fillStyle = 'rgba(255,255,255,0.9)';
-          g.fillText(ch, cxp, cyp);
-          g.restore();
-          // chromatic fringes
-          const o = Math.max(1, sz * .14);
-          const fr = [['rgba(0,168,214,0.62)', -o, o * .35], ['rgba(214,32,140,0.58)', o, -o * .2], ['rgba(236,186,26,0.5)', o * .2, o]];
-          fr.forEach(f => { g.fillStyle = f[0]; g.fillText(ch, cxp + f[1], cyp + f[2]); });
-          g.fillStyle = 'rgba(20,20,15,0.42)';
-          g.fillText(ch, cxp, cyp);
-          cv.lw = w; cv.lh = h;
-          return cv;
-        });
+  /* ---------------- navigation + history ---------------- */
+
+  onPop = () => {
+    const h = parseHash();
+    if (h.page !== this.state.page) this.goto(h.page, false);
+    if (h.page === 'design') {
+      if (h.open >= 0 && h.open !== this.state.open) this.state.open >= 0 ? this.switchProject(h.open, false) : this.openProject(h.open, false);
+      if (h.open < 0 && this.state.open >= 0) this.closeProject(false);
+    }
+  };
+  push(page, open) {
+    const url = hashFor(page, open);
+    if (url !== location.pathname + location.search + location.hash) history.pushState(null, '', url);
+  }
+
+  goto(page, push) {
+    if (page === this.state.page && this.state.open < 0) return;
+    if (push !== false) this.push(page, -1);
+    this.from = this.to;
+    this.to = this.L(page);
+    this.tp = 0;
+    clearTimeout(this.pageT);
+    if (this.rm) { this.setState({ page: page, open: -1, zoom: null }); return; }
+    this.setState({ pageOp: 0 });
+    this.pageT = setTimeout(() => {
+      this.railTarget = 0; this.lastSL = null;
+      this.setState({ page: page, open: -1, zoom: null, pageOp: 1 });
+    }, 260);
+  }
+
+  /* ---------------- project view ---------------- */
+
+  fly(src, from, to, dur, done) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    Object.assign(img.style, {
+      position: 'fixed', zIndex: 30, objectFit: 'cover', pointerEvents: 'none', margin: 0,
+      left: from.x + 'px', top: from.y + 'px', width: from.w + 'px', height: from.h + 'px'
+    });
+    document.body.appendChild(img);
+    const a = img.animate([
+      { left: from.x + 'px', top: from.y + 'px', width: from.w + 'px', height: from.h + 'px' },
+      { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px' }
+    ], { duration: dur, easing: EASE, fill: 'forwards' });
+    a.onfinish = () => { done && done(); requestAnimationFrame(() => img.remove()); };
+  }
+  clipFrom(r) {
+    return 'inset(' + Math.max(0, r.y) + 'px ' + Math.max(0, this.W - r.x - r.w) + 'px ' + Math.max(0, this.H - r.y - r.h) + 'px ' + Math.max(0, r.x) + 'px)';
+  }
+  mediaRect(i) {
+    const r = this.railRef.current;
+    const m = r && r.querySelector('[data-media="' + i + '"]');
+    if (!m) return null;
+    const rc = rectOf(m);
+    return rc.x + rc.w < 0 || rc.x > this.W || rc.y + rc.h < 0 || rc.y > this.H ? null : rc;
+  }
+
+  openProject(i, push) {
+    if (this.busy) return;
+    if (push !== false) this.push('design', i);
+    const from = this.mediaRect(i);
+    const animate = !!from && !this.rm;
+    this.busy = true;
+    this.setState({ open: i, heroVis: animate ? 'hidden' : 'visible', zoom: null }, () => {
+      const panel = this.panelRef.current, hero = this.heroRef.current;
+      if (panel) panel.scrollTop = 0;
+      if (!animate || !panel || !hero) {
+        panel && panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: this.rm ? 150 : 380, easing: 'ease' });
+        this.busy = false;
+        panel && panel.focus && panel.focus({ preventScroll: true });
+        return;
+      }
+      const to = rectOf(hero);
+      panel.animate([{ clipPath: this.clipFrom(from) }, { clipPath: 'inset(0px 0px 0px 0px)' }], { duration: 820, easing: EASE });
+      this.fly(PROJECTS[i].coverSrc, from, to, 820, () => {
+        this.setState({ heroVis: 'visible' });
+        this.busy = false;
       });
-      return set;
+    });
+  }
+
+  closeProject(push) {
+    const i = this.state.open;
+    if (i < 0 || this.busy) return;
+    if (push !== false) this.push('design', -1);
+    const panel = this.panelRef.current, hero = this.heroRef.current;
+    this.scrollToCard(i, true);
+    const to = this.mediaRect(i);
+    const done = () => { this.busy = false; this.setState({ open: -1, heroVis: 'visible' }); };
+    if (!panel) return done();
+    this.busy = true;
+    if (!to || !hero || this.rm) {
+      const a = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: this.rm ? 120 : 300, easing: 'ease', fill: 'forwards' });
+      a.onfinish = done;
+      return;
+    }
+    const from = rectOf(hero);
+    this.setState({ heroVis: 'hidden' });
+    panel.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: this.clipFrom(to) }], { duration: 640, easing: EASE, fill: 'forwards' });
+    this.fly(PROJECTS[i].coverSrc, from, to, 640, done);
+    setTimeout(() => { const c = this.cards()[i]; c && c.focus && c.focus({ preventScroll: true }); }, 700);
+  }
+
+  switchProject(j, push) {
+    const n = PROJECTS.length;
+    j = (j + n) % n;
+    if (this.busy || j === this.state.open) return;
+    if (push !== false) this.push('design', j);
+    const panel = this.panelRef.current;
+    this.busy = true;
+    const swap = () => {
+      this.setState({ open: j, zoom: null }, () => {
+        const p = this.panelRef.current;
+        if (p) {
+          p.scrollTop = 0;
+          p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: this.rm ? 150 : 520, easing: EASE });
+        }
+        this.scrollToCard(j, true);
+        this.busy = false;
+      });
     };
-    const make = halo => {
+    if (!panel || this.rm) return swap();
+    const a = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = () => { swap(); a.cancel(); };
+  }
+
+  /* ---------------- lightbox ---------------- */
+
+  onZoomClick = ev => {
+    const t = ev.target;
+    const img = t && t.closest && t.closest('[data-zoom]');
+    if (!img) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const scope = img.closest('.om-panel') || document;
+    const list = [...scope.querySelectorAll('[data-zoom]')];
+    this.setState({ zoom: { list: list.map(x => ({ src: x.getAttribute('data-full') || x.src, alt: x.alt })), i: Math.max(0, list.indexOf(img)) } });
+  };
+  stepZoom(d) {
+    const z = this.state.zoom;
+    if (!z) return;
+    this.setState({ zoom: { list: z.list, i: (z.i + d + z.list.length) % z.list.length } });
+  }
+
+  /* ---------------- keyboard ---------------- */
+
+  onKey = e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (/INPUT|TEXTAREA/.test(tag)) { if (e.key === 'Escape') e.target.blur(); return; }
+    const s = this.state;
+    if (s.zoom) {
+      if (e.key === 'Escape') this.setState({ zoom: null });
+      else if (e.key === 'ArrowRight') this.stepZoom(1);
+      else if (e.key === 'ArrowLeft') this.stepZoom(-1);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (s.open >= 0) {
+      if (e.key === 'Escape') this.closeProject();
+      else if (e.key === 'ArrowRight') this.switchProject(s.open + 1);
+      else if (e.key === 'ArrowLeft') this.switchProject(s.open - 1);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (s.page === 'design') {
+      const card = e.target && e.target.closest && e.target.closest('[data-card]');
+      if ((e.key === 'Enter' || e.key === ' ') && card) { e.preventDefault(); this.openProject(+card.getAttribute('data-card')); return; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); this.stepCard(1); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); this.stepCard(-1); return; }
+    }
+    if (e.key === 'Escape' && s.page !== 'cover') this.goto('cover');
+  };
+  stepCard(d) {
+    const i = Math.max(0, Math.min(PROJECTS.length - 1, this.nearestCard() + d));
+    this.scrollToCard(i);
+    const c = this.cards()[i];
+    c && c.focus && c.focus({ preventScroll: true });
+  }
+
+  /* ---------------- flowers ---------------- */
+
+  buildSprites() {
+    const make = alpha => {
       const set = {};
       GLYPHS.forEach(ch => {
         set[ch] = SIZES.map(sz => {
-          const pad = Math.ceil(sz * 0.7);
-          const w = Math.ceil(sz * 0.9) + pad * 2;
-          const h = Math.ceil(sz * 1.1) + pad * 2;
+          const pad = 2;
+          const w = Math.ceil(sz * 0.8) + pad * 2;
+          const h = Math.ceil(sz * 1.15) + pad * 2;
           const cv = document.createElement('canvas');
           cv.width = Math.round(w * this.dpr);
           cv.height = Math.round(h * this.dpr);
           const g = cv.getContext('2d');
           g.scale(this.dpr, this.dpr);
-          g.font = sz + 'px "Courier Prime", ui-monospace, monospace';
+          g.font = sz + 'px "Courier Prime", ui-monospace, "SFMono-Regular", Menlo, monospace';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          if (halo) {
-            g.strokeStyle = BG;
-            g.lineWidth = Math.max(2.6, sz * 0.32);
-            g.lineJoin = 'round';
-            g.strokeText(ch, w / 2, h / 2);
-          }
-          g.fillStyle = halo ? INK : 'rgba(20,20,15,0.66)';
+          g.fillStyle = 'rgba(20,20,15,' + alpha + ')';
           g.fillText(ch, w / 2, h / 2);
           cv.lw = w; cv.lh = h;
           return cv;
@@ -697,88 +938,67 @@ class Component extends DCLogic {
       });
       return set;
     };
-    const build = () => { this.sprites = { near: make(true), far: make(false), chroma: makeChroma() }; };
+    const build = () => { this.sprites = { near: make(1), far: make(.82) }; };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(build).catch(build);
     else build();
   }
 
+  petalXYZ(p, u, v) {
+    const rip = 1 + .13 * Math.sin(u * 6.4 + p.sA) + .075 * Math.sin(u * 13.7 + p.sB) + .045 * Math.sin(u * 27 + p.sA * 2) + .02 * Math.sin(u * 53 + p.sB * 3);
+    const h = p.wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .5) * rip * (1 - .18 * u);
+    const X = p.r0 + u * p.len, Y = v * h;
+    return [X, Y, p.curl * p.len * u * u + p.cup * h * v * v, h];
+  }
+
   buildFlower() {
     const TAU = Math.PI * 2;
-    const pts = [];
-    const groups = [];
-
-    const petal = (gi, az, len, wid, curl, cup, r0, dens, kindBase) => {
-      const ca = Math.cos(az), sa = Math.sin(az);
-      const sA = Math.random() * TAU, sB = Math.random() * TAU;
+    const pts = [], groups = [], petals = [];
+    const petal = (gi, az, len, wid, curl, cup, r0, dens) => {
+      const p = { g: gi, ca: Math.cos(az), sa: Math.sin(az), len: len, wid: wid, curl: curl, cup: cup, r0: r0, sA: Math.random() * TAU, sB: Math.random() * TAU };
+      const pi = petals.push(p) - 1;
       const tone = (Math.random() - .5) * .14;
-      const place = (u, v, kind) => {
-        if (u > .90 && Math.abs(v) < 3.4 * (u - .90)) return; // notched tip
-        const rip = 1 + .09 * Math.sin(u * 6.4 + sA) + .045 * Math.sin(u * 13.7 + sB);
-        const h = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .5) * rip * (1 - .18 * u);
-        if (!(h > .0005)) return;
-        const flank = Math.abs(v) > .55 ? Math.pow((Math.abs(v) - .55) / .45, 1.4) : 0;
-        const ao = tone + .34 * Math.pow(Math.max(0, .3 - u) / .3, 1.5) + .30 * flank;
-        const X = r0 + u * len, Y = v * h;
-        const Z = curl * len * u * u + cup * h * v * v;
-        let nx = -2 * curl * u, ny = -2 * cup * v, nz = 1;
-        const nl = Math.hypot(nx, ny, nz);
-        const a2 = Math.random() * TAU;
-        pts.push({
-          g: gi, ca: ca, sa: sa, X: X, Y: Y, Z: Z,
-          nX: nx / nl, nY: ny / nl, nZ: nz / nl,
-          kind: kind, ao: ao, r: Math.hypot(X, Y), seed: Math.random(),
-          dx: Math.cos(a2), dy: Math.sin(a2), dm: .4 + Math.random() * .9
-        });
-      };
-      const nu = Math.max(18, Math.round(len * 190 * dens));
+      const nu = Math.max(10, Math.round(len * 110 * dens));
       for (let i = 0; i < nu; i++) {
         const u = (i + Math.random()) / nu;
         const hh = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .55)), .5);
-        const nv = Math.max(4, Math.round(hh * 235 * dens));
-        for (let j = 0; j < nv; j++) place(u, ((j + Math.random()) / nv) * 2 - 1, kindBase);
-        place(u, -.98, 2); place(u, .98, 2);
+        const nv = Math.max(3, Math.round(hh * 140 * dens));
+        for (let j = 0; j < nv; j++) {
+          const v = ((j + Math.random()) / nv) * 2 - 1;
+          const [X, Y, Z, h] = this.petalXYZ(p, u, v);
+          if (!(h > .0005)) continue;
+          const flank = Math.abs(v) > .55 ? Math.pow((Math.abs(v) - .55) / .45, 1.4) : 0;
+          const ao = tone + .34 * Math.pow(Math.max(0, .3 - u) / .3, 1.5) + .30 * flank;
+          let nx = -2 * p.curl * u, ny = -2 * p.cup * v, nz = 1;
+          const nl = Math.hypot(nx, ny, nz);
+          const a2 = Math.random() * TAU;
+          pts.push({
+            g: gi, pi: pi, ca: p.ca, sa: p.sa, X: X, Y: Y, Z: Z, nX: nx / nl, nY: ny / nl, nZ: nz / nl,
+            kind: gi === 2 ? 1 : 0, ao: ao, seed: Math.random(), dx: Math.cos(a2), dy: Math.sin(a2)
+          });
+        }
       }
     };
-
-    // two whorls of five wide blossom petals + a ring of stamens
     const rings = [
       { n: 5, open: .10, shut: 1.42, len: .42, wid: .175, curl: .30, cup: .55, r0: .045, dens: 1.0, off: 0 },
       { n: 5, open: -.18, shut: 1.30, len: .34, wid: .150, curl: .22, cup: .48, r0: .055, dens: .95, off: Math.PI / 5 },
-      { n: 12, open: .95, shut: 1.50, len: .17, wid: .022, curl: .55, cup: .25, r0: .012, dens: 1.6, off: .3 }
+      { n: 9, open: .95, shut: 1.50, len: .16, wid: .020, curl: .55, cup: .25, r0: .012, dens: 1.2, off: .3 }
     ];
     rings.forEach((w, gi) => {
       groups.push({ open: w.open, shut: w.shut });
       const base = Math.random() * TAU + w.off;
       for (let i = 0; i < w.n; i++) {
-        petal(
-          gi, base + (i / w.n) * TAU + (Math.random() - .5) * .14,
-          w.len * (.92 + Math.random() * .16), w.wid * (.9 + Math.random() * .2),
-          w.curl, w.cup, w.r0, w.dens, gi === 2 ? 1 : 0
-        );
+        petal(gi, base + (i / w.n) * TAU + (Math.random() - .5) * .14,
+          w.len * (.92 + Math.random() * .16), w.wid * (.9 + Math.random() * .2), w.curl, w.cup, w.r0, w.dens);
       }
     });
-
-    // anthers
-    for (let i = 0; i < 26; i++) {
-      const a2 = Math.random() * TAU, rr = .05 + Math.random() * .10;
-      const c2 = Math.cos(a2), s2 = Math.sin(a2);
-      pts.push({
-        g: 2, ca: c2, sa: s2, X: rr, Y: (Math.random() - .5) * .012, Z: .02 + Math.random() * .02,
-        nX: 0, nY: 0, nZ: 1, kind: 1, ao: .45, r: rr, seed: Math.random(),
-        dx: c2, dy: s2, dm: .4 + Math.random() * .9
-      });
+    this.anthers = [];
+    for (let i = 0; i < 14; i++) {
+      const a2 = Math.random() * TAU, rr = .05 + Math.random() * .09;
+      this.anthers.push({ ca: Math.cos(a2), sa: Math.sin(a2), X: rr, Z: .03 + Math.random() * .03 });
     }
-
     this.groups = groups;
+    this.petals = petals;
     this.pts = pts;
-  }
-
-  goto(page) {
-    if (page === this.state.page) return;
-    this.from = this.to;
-    this.to = this.L(page);
-    this.tp = 0;
-    this.setState({ page: page, flipped: -1 });
   }
 
   loop = now => {
@@ -788,15 +1008,19 @@ class Component extends DCLogic {
     const rt = now / 1000;
     const dt = Math.min(.05, this.last ? rt - this.last : .016);
     this.last = rt;
-    const M = this.props.motion == null ? 1 : this.props.motion;
+    if (this.state.open >= 0 && this.tp >= 1 && this.drawnUnder) return; // fully covered by a project panel
+    this.drawnUnder = this.state.open >= 0;
+    let M = this.props.motion == null ? 1 : this.props.motion;
+    if (this.rm) M *= .25;
     let D = this.props.density == null ? 1 : this.props.density;
-    if (this.mob) D *= .62;
-    const SET = GLYPH_SETS[this.props.glyphSet] || GLYPH_SETS.digits;
+    if (this.mob) D *= .7;
+    const SET = GLYPH_SETS[this.props.glyphSet] || GLYPH_SETS.outline;
     const SL = SET.length;
     this.at = (this.at || 0) + dt * M;
     const t = this.at;
-    const W = this.W, H = this.H;
+    const W = this.W, H = this.H, dpr = this.dpr;
     const fc = far.getContext('2d'), nc = near.getContext('2d');
+    const oc = this.off.getContext('2d');
     fc.clearRect(0, 0, W, H);
     nc.clearRect(0, 0, W, H);
 
@@ -808,23 +1032,22 @@ class Component extends DCLogic {
     const curPage = this.state.page;
     const isTextPage = curPage === 'about' || curPage === 'contact';
     const onCover = curPage === 'cover';
-    const targetNear = isTextPage ? (this.mob ? .08 : .12) : (onCover ? 1 : (this.mob ? .2 : .42));
-    const targetFar = isTextPage ? (this.mob ? .10 : .15) : ((this.mob && !onCover) ? .42 : 1);
+    const targetNear = isTextPage ? (this.mob ? .1 : .16) : (onCover ? 1 : (this.mob ? .25 : .45));
+    const targetFar = isTextPage ? (this.mob ? .14 : .2) : ((this.mob && !onCover) ? .45 : 1);
     this.nearAlpha += (targetNear - this.nearAlpha) * Math.min(1, dt * 3);
     this.farAlpha += (targetFar - this.farAlpha) * Math.min(1, dt * 3);
-    nc.globalAlpha = this.nearAlpha;
 
-    // no hover on touch: let the disturbance field drift on its own between taps
     if (this.mob && (!this.touchAt || rt - this.touchAt > 2.4)) {
       const a0 = t * .19;
-      this.pointer.x = this.W * (.5 + .36 * Math.sin(a0 * 1.31));
-      this.pointer.y = this.H * (.5 + .33 * Math.sin(a0 * .87 + 1.1));
+      this.pointer.x = W * (.5 + .36 * Math.sin(a0 * 1.31));
+      this.pointer.y = H * (.5 + .33 * Math.sin(a0 * .87 + 1.1));
     }
+    const active = !isTextPage && (this.mob || (this.touchAt && rt - this.touchAt < 1.4));
+    this.boxAmt += ((active ? (this.mob ? .55 : 1) : 0) - this.boxAmt) * Math.min(1, dt * (active ? 6 : 1.6));
 
-    const cur = [];
     const N = LAYOUTS.cover.length;
     const px = this.pointer.x, py = this.pointer.y;
-    const R = 155 + this.agitation * 70;
+    const R = 150 + this.agitation * 80;
     const R2 = R * R;
     let ring = -1, tapAmp = 0;
     if (this.tap) {
@@ -832,13 +1055,7 @@ class Component extends DCLogic {
       if (age > 1.5) this.tap = null;
       else { ring = age * 520; tapAmp = 1 - age / 1.5; }
     }
-    const pts = this.pts;
-    if (!this.bx || this.bx.length < pts.length + 8) {
-      this.bx = new Float32Array(pts.length + 64);
-      this.by = new Float32Array(pts.length + 64);
-      this.vis = new Uint8Array(pts.length + 64);
-    }
-    const bx = this.bx, by = this.by, vis = this.vis;
+    const tap = this.tap;
     const pw = (x, y) => {
       let ox = x, oy = y;
       const ddx = x - px, ddy = y - py;
@@ -846,19 +1063,32 @@ class Component extends DCLogic {
       if (d2 < R2) {
         const d = Math.sqrt(d2) || .001;
         const f = 1 - d / R;
-        const pu = f * f * (44 + this.agitation * 40) + Math.sin(d * .075 - t * 4.5) * f * 18;
+        const pu = f * f * (30 + this.agitation * 34) + Math.sin(d * .075 - t * 4.5) * f * 10;
         ox += ddx / d * pu; oy += ddy / d * pu;
       }
       if (ring > 0) {
-        const dx2 = x - this.tap.x, dy2 = y - this.tap.y;
+        const dx2 = x - tap.x, dy2 = y - tap.y;
         const ln = Math.hypot(dx2, dy2) || 1;
         const dr = Math.abs(ln - ring);
         if (dr < 110) {
           const f = (1 - dr / 110) * tapAmp;
-          ox += dx2 / ln * f * 46; oy += dy2 / ln * f * 46;
+          ox += dx2 / ln * f * 34; oy += dy2 / ln * f * 34;
         }
       }
       return [ox, oy];
+    };
+
+    // tracking-box grid (collected across all flowers, drawn once on top)
+    const G = this.mob ? 22 : 26;
+    const boxes = this.boxAmt > .02 ? new Map() : null;
+    const RB2 = (R * 1.05) * (R * 1.05);
+    const addBox = (x, y, a) => {
+      if (!boxes) return;
+      const ddx = x - px, ddy = y - py;
+      if (ddx * ddx + ddy * ddy > RB2) return;
+      const k = Math.floor(x / G) + ',' + Math.floor(y / G);
+      const cur = boxes.get(k);
+      if (!cur || cur < a) boxes.set(k, a);
     };
 
     const CW = 9, CH = 11;
@@ -870,44 +1100,80 @@ class Component extends DCLogic {
       this.cdark = new Float32Array(nCell);
       this.csz = new Uint8Array(nCell);
       this.cflk = new Uint8Array(nCell);
-      this.cchr = new Float32Array(nCell);
+      this.cpet = new Int16Array(nCell);
+      this.cdis = new Float32Array(nCell);
       this.clist = new Int32Array(nCell);
       this.tok = 0;
     }
-    const stamp = this.stamp, cdep = this.cdep, cdark = this.cdark, csz = this.csz, cflk = this.cflk, clist = this.clist, cchr = this.cchr;
-    const chromaSet = this.sprites.chroma;
+    const stamp = this.stamp, cdep = this.cdep, cdark = this.cdark, csz = this.csz, cflk = this.cflk, cpet = this.cpet, cdis = this.cdis, clist = this.clist;
+    const pts = this.pts, petals = this.petals, NP = petals.length;
     const LX = -.46, LY = -.58, LZ = .68;
+    const NS = 40;
+    if (!this.ol || this.ol.length !== NP) this.ol = petals.map(pp => new Float32Array((pp.g === 2 ? 9 : NS + 1) * 4 + 4));
 
     const total = trans ? N * 2 : N;
     for (let k = 0; k < total; k++) {
       const kk = k % N;
       const isOut = trans && k < N;
-      const A = (isOut ? (this.from[kk] || this.to[kk]) : this.to[kk]);
-      const B = A;
+      const B = isOut ? (this.from[kk] || this.to[kk]) : this.to[kk];
       const fade = !trans ? 1 : (isOut ? Math.pow(1 - e, 1.35) : Math.pow(e, 1.35));
       if (fade < .012) continue;
       const grow = !trans ? 1 : (isOut ? 1 + .06 * e : .94 + .06 * e);
       const lay = B.layer;
       const ctx = lay === 'near' ? nc : fc;
       const ga = (lay === 'near' ? this.nearAlpha : this.farAlpha) * fade;
+      if (ga < .01) continue;
       const sp = this.sprites[lay === 'near' ? 'near' : 'far'];
-      const cx = B.x * W;
-      const cy = B.y * H;
-      const base = B.s * 1.05 * grow;
-      const yaw = B.r;
-      const tb = B.tl == null ? .8 : B.tl;
-      const tilt = tb;
+      const lw = lay === 'near' ? 1.05 : .85;
+      const cx = B.x * W, cy = B.y * H;
+      const base = B.s * 1.05 * grow * (this.mob ? .95 : 1);
+      const yaw = B.r, tilt = B.tl == null ? .8 : B.tl;
       const cyw = Math.cos(yaw), syw = Math.sin(yaw);
       const ct = Math.cos(tilt), stt = Math.sin(tilt);
       const mir = B.mir ? -1 : 1;
       const bloom = .5 - .5 * Math.cos(t * .34 + kk * 1.9);
-      const gp = this.groups.map(g => {
-        const a2 = g.shut + (g.open - g.shut) * bloom;
-        return [Math.cos(a2), Math.sin(a2)];
-      });
+      const gp = this.groups.map(g => { const a2 = g.shut + (g.open - g.shut) * bloom; return [Math.cos(a2), Math.sin(a2)]; });
+      const proj = (X, Y, Z, g, ca, sa) => {
+        const cp = gp[g][0], s2 = gp[g][1];
+        const X1 = X * cp - Z * s2, Z1 = X * s2 + Z * cp;
+        const lx = (X1 * ca - Y * sa) * mir, ly = X1 * sa + Y * ca;
+        const x1 = lx * cyw - ly * syw, y1 = lx * syw + ly * cyw;
+        const y2 = y1 * ct - Z1 * stt, z2 = y1 * stt + Z1 * ct;
+        const scl = base * (1 + z2 * .34);
+        return [cx + x1 * scl, cy + y2 * scl, z2];
+      };
+
+      // bbox for offscreen compositing
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      const grow2 = (x, y) => { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; };
+
+      // 1) petal outlines (projected, pointer-warped)
+      const depth = new Float32Array(NP);
+      for (let pi = 0; pi < NP; pi++) {
+        const pp = petals[pi];
+        const ns = pp.g === 2 ? 4 : NS;
+        const o = this.ol[pi];
+        let zs = 0, c = 0;
+        for (let side = 0; side < 2; side++) {
+          for (let s = 0; s <= ns; s++) {
+            const u = side ? 1 - s / ns : s / ns;
+            const v = side ? -1 : 1;
+            const q = this.petalXYZ(pp, u, v);
+            const r = proj(q[0], q[1], q[2], pp.g, pp.ca, pp.sa);
+            const w = pw(r[0], r[1]);
+            o[c * 2] = w[0]; o[c * 2 + 1] = w[1];
+            zs += r[2]; c++;
+            grow2(w[0], w[1]);
+            if (pp.g < 2 && (s & 1)) addBox(w[0], w[1], ga);
+          }
+        }
+        o.n = c;
+        depth[pi] = zs / c;
+      }
+
+      // 2) sparse glyphs, z-buffered per grid cell, remembering which petal owns the cell
       const tok = ++this.tok;
       let nList = 0;
-
       for (let i = 0; i < pts.length; i++) {
         const q = pts[i];
         if (D < 1 && q.seed > D) continue;
@@ -916,46 +1182,31 @@ class Component extends DCLogic {
         const nX1 = q.nX * cp - q.nZ * sp2, nZ1 = q.nX * sp2 + q.nZ * cp;
         const lx = (X1 * q.ca - q.Y * q.sa) * mir, ly = X1 * q.sa + q.Y * q.ca;
         const lnx = (nX1 * q.ca - q.nY * q.sa) * mir, lny = nX1 * q.sa + q.nY * q.ca;
-        const mz = Z1;
         const x1 = lx * cyw - ly * syw, y1 = lx * syw + ly * cyw;
-        const y2 = y1 * ct - mz * stt, z2 = y1 * stt + mz * ct;
-        const persp = 1 + z2 * .34;
-        const scl = base * persp;
-        let sx = cx + x1 * scl;
-        let sy = cy + y2 * scl;
-
-        const bx1 = lnx * cyw - lny * syw, by1 = lnx * syw + lny * cyw;
-        const ny2 = by1 * ct - nZ1 * stt, nz2 = by1 * stt + nZ1 * ct;
-        let lam = bx1 * LX + ny2 * LY + nz2 * LZ;
+        const y2 = y1 * ct - Z1 * stt, z2 = y1 * stt + Z1 * ct;
+        const scl = base * (1 + z2 * .34);
+        let sx = cx + x1 * scl, sy = cy + y2 * scl;
+        const bx1n = lnx * cyw - lny * syw, by1n = lnx * syw + lny * cyw;
+        const ny2 = by1n * ct - nZ1 * stt, nz2 = by1n * stt + nZ1 * ct;
+        let lam = bx1n * LX + ny2 * LY + nz2 * LZ;
         if (lam < 0) lam = -lam * .45;
         let dark = .30 * (1 - lam) + q.ao;
-        if (q.kind === 2) dark += .20;
         if (q.kind === 1) dark = .62 + .3 * (1 - lam);
-        let size = 1, flick = 0, chr = 0;
-
+        let size = 0, flick = 0, dis = 0;
         const ddx = sx - px, ddy = sy - py;
         const d2 = ddx * ddx + ddy * ddy;
         if (d2 < R2) {
           const d = Math.sqrt(d2) || .001;
           const f = (1 - d / R) * (.35 + .65 * q.seed);
-          const drift = f * f * (52 + this.agitation * 62) * (.3 + q.seed * 2.4);
-          const wob = Math.sin(t * 1.6 + q.seed * 31.4) * f * 24;
-          sx += q.dx * drift + ddx / d * wob;
-          sy += q.dy * drift + ddy / d * wob;
-          dark = Math.min(1, dark + f * .28);
-          chr = f;
-          if (q.seed < f * .8) { size = 2; flick = 1; }
+          const drift = f * f * (34 + this.agitation * 44) * (.3 + q.seed * 2.0);
+          sx += q.dx * drift + ddx / d * Math.sin(t * 1.6 + q.seed * 31.4) * f * 14;
+          sy += q.dy * drift + ddy / d * Math.sin(t * 1.6 + q.seed * 31.4) * f * 14;
+          dis = f;
+          if (q.seed < f * .8) { size = 1; flick = 1; }
         }
         if (ring > 0) {
-          const dr = Math.abs(Math.hypot(sx - this.tap.x, sy - this.tap.y) - ring);
-          if (dr < 110) {
-            const f = (1 - dr / 110) * tapAmp;
-            const vx = (sx - this.tap.x) || .001, vy = (sy - this.tap.y) || .001;
-            const vl = Math.hypot(vx, vy) || 1;
-            sx += vx / vl * f * 46; sy += vy / vl * f * 46;
-            dark = Math.min(1, dark + f * .3);
-            size = Math.max(size, 2);
-          }
+          const dr = Math.abs(Math.hypot(sx - tap.x, sy - tap.y) - ring);
+          if (dr < 110) { const f = (1 - dr / 110) * tapAmp; dis = Math.max(dis, f); size = 1; }
         }
         if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
         const col = Math.round((sx - cx) / CW), row = Math.round((sy - cy) / CH);
@@ -963,46 +1214,236 @@ class Component extends DCLogic {
         if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
         const ci = gy * cols + gx;
         if (stamp[ci] !== tok) {
-          stamp[ci] = tok; cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cchr[ci] = chr;
+          stamp[ci] = tok; cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cpet[ci] = q.pi; cdis[ci] = dis;
           clist[nList++] = ci;
         } else if (z2 > cdep[ci]) {
-          cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cchr[ci] = chr;
+          cdep[ci] = z2; cdark[ci] = dark; csz[ci] = size; cflk[ci] = flick; cpet[ci] = q.pi; cdis[ci] = dis;
         }
       }
-
+      const buckets = [];
+      for (let pi = 0; pi < NP; pi++) buckets.push([]);
       for (let c = 0; c < nList; c++) {
         const ci = clist[c];
         let dark = cdark[ci] - cdep[ci] * .22;
         if (dark > 1) dark = 1;
         const hsh = (((ci * 2654435761) >>> 0) % 1000) / 1000;
-        if (hsh > .06 + dark * 1.35) continue;
-        const gy = (ci / cols) | 0, gx = ci - gy * cols;
-        const sx = cx + (gx - (cols >> 1)) * CW;
-        const sy = cy + (gy - (rows >> 1)) * CH;
-        let idx = (dark * SL) | 0;
-        if (idx > SL - 1) idx = SL - 1;
-        if (cflk[ci]) idx = (idx + ((t * 7) | 0)) % SL;
-        const chr = cchr[ci];
-        const useChroma = chr > .14;
-        ctx.globalAlpha = ga * Math.min(1, (useChroma ? .34 + .6 * chr : .22) + .85 * dark * dark);
-        const gl = (useChroma ? chromaSet : sp)[SET[idx]][useChroma ? Math.min(3, csz[ci] + 1) : csz[ci]];
-        ctx.drawImage(gl, sx - gl.lw / 2, sy - gl.lh / 2, gl.lw, gl.lh);
+        if (hsh > .03 + Math.max(0, dark - .22) * 1.05 + cdis[ci] * .5) continue;
+        buckets[cpet[ci]].push(ci);
       }
-      ctx.globalAlpha = ga;
 
-      const lineFade = 1;
-      if (lineFade > .02) {
-        ctx.save();
-        ctx.globalAlpha = ga * lineFade;
-        this.drawStem(ctx, sp, SET, B.st, cx, cy, base, t, kk, pw);
-        ctx.restore();
+      // 3) draw this flower onto the offscreen layer: stem, then petals back-to-front
+      //    (each petal erases what's behind it, so outlines overlap like a line drawing)
+      const pad = 24;
+      const stemPts = this.stemPath(B.st, cx, cy, base, t, kk, pw);
+      if (stemPts) for (let i = 0; i < stemPts.xs.length; i += 2) { grow2(stemPts.xs[i], stemPts.ys[i]); if (i % 4 === 0) addBox(stemPts.xs[i], stemPts.ys[i], ga); }
+      const X0 = Math.max(0, Math.floor(bx0 - pad)), Y0 = Math.max(0, Math.floor(by0 - pad));
+      const X1b = Math.min(W, Math.ceil(bx1 + pad)), Y1b = Math.min(H, Math.ceil(by1 + pad));
+      if (X1b <= X0 || Y1b <= Y0) continue;
+      oc.clearRect(X0, Y0, X1b - X0, Y1b - Y0);
+      oc.lineJoin = 'round';
+      oc.lineCap = 'round';
+      oc.strokeStyle = INK;
+      oc.globalAlpha = 1;
+      if (stemPts) this.drawStem(oc, stemPts, lw, base);
+
+      const order = [];
+      for (let pi = 0; pi < NP; pi++) order.push(pi);
+      order.sort((a, b) => depth[a] - depth[b]);
+      const flk = (t * 6) | 0;
+      for (let oi = 0; oi < NP; oi++) {
+        const pi = order[oi];
+        const pp = petals[pi];
+        const o = this.ol[pi], n = o.n;
+        const path = new Path2D();
+        path.moveTo(o[0], o[1]);
+        for (let s = 1; s < n - 1; s++) {
+          const mx = (o[s * 2] + o[s * 2 + 2]) / 2, my = (o[s * 2 + 1] + o[s * 2 + 3]) / 2;
+          path.quadraticCurveTo(o[s * 2], o[s * 2 + 1], mx, my);
+        }
+        path.lineTo(o[(n - 1) * 2], o[(n - 1) * 2 + 1]);
+        path.closePath();
+        oc.globalCompositeOperation = 'destination-out';
+        oc.globalAlpha = 1;
+        oc.fill(path);
+        oc.globalCompositeOperation = 'source-over';
+        oc.lineWidth = pp.g === 2 ? lw * .8 : lw;
+        oc.globalAlpha = pp.g === 2 ? .75 : 1;
+        oc.stroke(path);
+        if (pp.g < 2) {
+          // one fold line down the petal + little beads where the outline turns
+          oc.globalAlpha = .38;
+          oc.lineWidth = lw * .8;
+          oc.beginPath();
+          for (let s = 1; s <= 12; s++) {
+            const u = .05 + .55 * s / 12;
+            const q = this.petalXYZ(pp, u, Math.sin(u * 3 + pp.sA) * .18);
+            const r = proj(q[0], q[1], q[2], pp.g, pp.ca, pp.sa);
+            const w = pw(r[0], r[1]);
+            s === 1 ? oc.moveTo(w[0], w[1]) : oc.lineTo(w[0], w[1]);
+          }
+          oc.stroke();
+          oc.globalAlpha = .9;
+          oc.lineWidth = lw * .85;
+          for (let s = 3; s < n - 3; s += 7) {
+            if (((pi * 31 + s * 17) % 5) > 1) continue;
+            oc.beginPath();
+            oc.arc(o[s * 2], o[s * 2 + 1], 1.9, 0, Math.PI * 2);
+            oc.stroke();
+          }
+        }
+        const bk = buckets[pi];
+        for (let c = 0; c < bk.length; c++) {
+          const ci = bk[c];
+          const gy = (ci / cols) | 0, gx = ci - gy * cols;
+          const sx = cx + (gx - (cols >> 1)) * CW;
+          const sy = cy + (gy - (rows >> 1)) * CH;
+          let dark = cdark[ci] - cdep[ci] * .22;
+          if (dark > 1) dark = 1;
+          let idx = (dark * SL) | 0;
+          if (idx > SL - 1) idx = SL - 1;
+          if (cflk[ci]) idx = (idx + flk) % SL;
+          oc.globalAlpha = Math.min(1, .45 + .55 * dark + cdis[ci] * .4);
+          const gl = sp[SET[idx]][csz[ci]];
+          oc.drawImage(gl, sx - gl.lw / 2, sy - gl.lh / 2, gl.lw, gl.lh);
+        }
       }
-      if (!isOut) cur.push(B);
+      // anthers: small open circles at the heart
+      oc.globalAlpha = .85;
+      oc.lineWidth = lw * .85;
+      for (let i = 0; i < this.anthers.length; i++) {
+        const a = this.anthers[i];
+        const r = proj(a.X, 0, a.Z, 2, a.ca, a.sa);
+        const w = pw(r[0], r[1]);
+        oc.beginPath();
+        oc.arc(w[0], w[1], 2.3, 0, Math.PI * 2);
+        oc.stroke();
+      }
+      oc.globalAlpha = 1;
+      ctx.globalAlpha = ga;
+      ctx.drawImage(this.off, X0 * dpr, Y0 * dpr, (X1b - X0) * dpr, (Y1b - Y0) * dpr, X0, Y0, X1b - X0, Y1b - Y0);
+      ctx.globalAlpha = 1;
     }
-    this.currentLayout = cur;
-    nc.globalAlpha = 1;
-    fc.globalAlpha = 1;
+
+    // 4) tracking boxes near the cursor, snapped to a grid, a few cells inverted
+    if (boxes && boxes.size) {
+      const amt = this.boxAmt;
+      const tick = (t * 2.2) | 0;
+      let topX = -1e9, topY = 1e9;
+      nc.save();
+      nc.lineWidth = .8;
+      nc.strokeStyle = INK;
+      nc.fillStyle = INK;
+      boxes.forEach((a, k) => {
+        const c = k.indexOf(',');
+        const gx = +k.slice(0, c), gy = +k.slice(c + 1);
+        const x = gx * G, y = gy * G;
+        const cxm = x + G / 2 - px, cym = y + G / 2 - py;
+        const f = Math.max(0, 1 - Math.sqrt(cxm * cxm + cym * cym) / (R * 1.05));
+        const al = a * amt * (.25 + .75 * f);
+        if (al < .02) return;
+        const hsh = ((((gx * 73856093) ^ (gy * 19349663) ^ (tick * 83492791)) >>> 0) % 1000) / 1000;
+        nc.globalAlpha = al * .55;
+        nc.strokeRect(x + .5, y + .5, G, G);
+        if (hsh < .16 * f + .02) {
+          nc.globalAlpha = al * .85;
+          nc.fillRect(x + .5, y + .5, G, G);
+        }
+        if ((gx & 1) === 0 && (gy & 1) === 0 && hsh > .8) {
+          nc.globalAlpha = al * .3;
+          nc.strokeRect(x + .5 - G / 2, y + .5 - G / 2, G * 2, G * 2);
+        }
+        if (y < topY || (y === topY && x > topX)) { topY = y; topX = x; }
+      });
+      if (topX > -1e9 && !this.mob) {
+        nc.globalAlpha = .6 * amt * this.nearAlpha + .2 * amt;
+        nc.font = '9px ui-monospace, Menlo, monospace';
+        nc.textBaseline = 'bottom';
+        nc.fillText((px / W).toFixed(2) + '  ' + (py / H).toFixed(2), topX + G + 6, topY + 2);
+      }
+      nc.restore();
+    }
   };
+
+  stemPath(st, cx, cy, base, t, k, pw) {
+    if (!st) return null;
+    const L = st.len * Math.max(this.W, this.H) * 1.08;
+    const a = st.a + Math.sin(t * .25 + k) * .05;
+    const nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2);
+    const x0 = cx + Math.cos(a) * base * .12, y0 = cy + Math.sin(a) * base * .12;
+    const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
+    const mx = (x0 + ex) / 2 + nx * L * st.cv, my = (y0 + ey) / 2 + ny * L * st.cv;
+    const N = 48, xs = [], ys = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, iu = 1 - u;
+      const wob = Math.sin(t * .85 + u * 6.5 + k * 2) * (4 + u * 14);
+      const o = pw(
+        iu * iu * x0 + 2 * iu * u * mx + u * u * ex + nx * wob,
+        iu * iu * y0 + 2 * iu * u * my + u * u * ey + ny * wob
+      );
+      xs.push(o[0]); ys.push(o[1]);
+    }
+    const leaves = [];
+    [.30, .52, .74].forEach((lf, li) => {
+      const i = Math.round(lf * N);
+      const ax = xs[i], ay = ys[i];
+      const tx = xs[Math.min(N, i + 2)] - xs[Math.max(0, i - 2)];
+      const ty = ys[Math.min(N, i + 2)] - ys[Math.max(0, i - 2)];
+      const tl = Math.hypot(tx, ty) || 1;
+      const lx = -ty / tl, ly = tx / tl;
+      const side = li % 2 ? 1 : -1;
+      const ln = (40 + li * 12) * (base / 900 + .55) * (1 + .12 * Math.sin(t * 1.3 + li * 2));
+      const o = pw(ax + (tx / tl) * ln * .85 + lx * side * ln, ay + (ty / tl) * ln * .85 + ly * side * ln);
+      leaves.push({
+        ax: ax, ay: ay, ox: o[0], oy: o[1],
+        c1x: ax + lx * side * ln * 1.15, c1y: ay + ly * side * ln * 1.15,
+        c2x: ax + (tx / tl) * ln * .95 - lx * side * ln * .15, c2y: ay + (ty / tl) * ln * .95 - ly * side * ln * .15
+      });
+    });
+    return { xs: xs, ys: ys, leaves: leaves };
+  }
+
+  drawStem(oc, sp, lw, base) {
+    const xs = sp.xs, ys = sp.ys, N = xs.length - 1;
+    const wBase = Math.max(1.6, base / 260);
+    const L = [], Rr = [];
+    for (let i = 0; i <= N; i++) {
+      const tx = xs[Math.min(N, i + 1)] - xs[Math.max(0, i - 1)];
+      const ty = ys[Math.min(N, i + 1)] - ys[Math.max(0, i - 1)];
+      const tl = Math.hypot(tx, ty) || 1;
+      const w = wBase * (1 - .45 * i / N);
+      L.push([xs[i] - ty / tl * w, ys[i] + tx / tl * w]);
+      Rr.push([xs[i] + ty / tl * w, ys[i] - tx / tl * w]);
+    }
+    oc.globalAlpha = .9;
+    oc.lineWidth = lw * .9;
+    oc.beginPath();
+    L.forEach((p, i) => i ? oc.lineTo(p[0], p[1]) : oc.moveTo(p[0], p[1]));
+    oc.stroke();
+    oc.beginPath();
+    Rr.forEach((p, i) => i ? oc.lineTo(p[0], p[1]) : oc.moveTo(p[0], p[1]));
+    oc.stroke();
+    sp.leaves.forEach(f => {
+      const path = new Path2D();
+      path.moveTo(f.ax, f.ay);
+      path.quadraticCurveTo(f.c1x, f.c1y, f.ox, f.oy);
+      path.quadraticCurveTo(f.c2x, f.c2y, f.ax, f.ay);
+      oc.globalCompositeOperation = 'destination-out';
+      oc.globalAlpha = 1;
+      oc.fill(path);
+      oc.globalCompositeOperation = 'source-over';
+      oc.globalAlpha = .9;
+      oc.lineWidth = lw * .9;
+      oc.stroke(path);
+      oc.globalAlpha = .4;
+      oc.beginPath();
+      oc.moveTo(f.ax, f.ay);
+      oc.quadraticCurveTo((f.c1x + f.c2x) / 2, (f.c1y + f.c2y) / 2, f.ox, f.oy);
+      oc.stroke();
+    });
+    oc.globalAlpha = 1;
+  }
+
+  /* ---------------- contact form ---------------- */
 
   nav = page => ev => { if (ev) ev.preventDefault(); this.goto(page); };
   setField = key => ev => { const v = ev.target.value; this.setState(s => ({ form: { ...s.form, [key]: v } })); };
@@ -1011,123 +1452,63 @@ class Component extends DCLogic {
     if (this.state.sending) return;
     const { name, email, message } = this.state.form;
     if (!name || !email || !message) return;
-
     this.setState({ sending: true, sendError: '' });
-
     fetch('https://api.web3forms.com/submit', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
         access_key: 'ac405459-4f92-4177-be0a-a84e356658c4',
-        name: name,
-        email: email,
-        message: message,
+        name: name, email: email, message: message,
         subject: 'Portfolio contact from ' + name
       })
     })
-    .then(res => {
-      if (!res.ok) throw new Error('Form submission failed');
-      return res.json();
-    })
-    .then(data => {
-      if (data && (data.success === 'false' || data.success === false)) {
-        throw new Error(data.message || 'Form submission failed');
-      }
-      this.setState({ sent: true, sending: false });
-    })
-    .catch(err => {
-      console.error('Form submit error:', err);
-      const msg = err && err.message ? err.message : 'Could not send message. Please try again or email hello@sonali.ca.';
-      this.setState({ sending: false, sendError: msg });
-    });
+      .then(res => { if (!res.ok) throw new Error('Form submission failed'); return res.json(); })
+      .then(data => {
+        if (data && (data.success === 'false' || data.success === false)) throw new Error(data.message || 'Form submission failed');
+        this.setState({ sent: true, sending: false });
+      })
+      .catch(err => {
+        console.error('Form submit error:', err);
+        const msg = err && err.message ? err.message : 'Could not send message. Please try again or email hello@sonali.ca.';
+        this.setState({ sending: false, sendError: msg });
+      });
   };
-  flip = i => ev => {
-    if (ev) ev.preventDefault();
-    this.setState(s => ({ flipped: s.flipped === i ? -1 : i }));
-  };
-
-  drawStem(ctx, sp, SET, st, cx, cy, base, t, k, pw) {
-    if (!st) return;
-    const put = (x, y, i, si) => {
-      const gl = sp[SET[(i + ((t * 1.6) | 0)) % SET.length]][si];
-      ctx.drawImage(gl, x - gl.lw / 2, y - gl.lh / 2, gl.lw, gl.lh);
-    };
-    const L = st.len * Math.max(this.W, this.H) * 1.08;
-    const a = st.a + Math.sin(t * .25 + k) * .05;
-    const nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2);
-    const x0 = cx + Math.cos(a) * base * .2, y0 = cy + Math.sin(a) * base * .2;
-    const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
-    const mx = (x0 + ex) / 2 + nx * L * st.cv, my = (y0 + ey) / 2 + ny * L * st.cv;
-    const N = 64, xs = [], ys = [];
-    for (let i = 0; i <= N; i++) {
-      const u = i / N, iu = 1 - u;
-      const wob = Math.sin(t * .85 + u * 6.5 + k * 2) * (5 + u * 17);
-      const o = pw(
-        iu * iu * x0 + 2 * iu * u * mx + u * u * ex + nx * wob,
-        iu * iu * y0 + 2 * iu * u * my + u * u * ey + ny * wob
-      );
-      xs.push(o[0]); ys.push(o[1]);
-    }
-    for (let i = 1; i <= N; i++) put(xs[i], ys[i], i, i % 3 === 0 ? 1 : 0);
-    const leaves = [.30, .52, .74];
-    for (let li = 0; li < leaves.length; li++) {
-      const i = Math.round(leaves[li] * N);
-      const ax = xs[i], ay = ys[i];
-      const tx = xs[Math.min(N, i + 2)] - xs[Math.max(0, i - 2)];
-      const ty = ys[Math.min(N, i + 2)] - ys[Math.max(0, i - 2)];
-      const tl = Math.hypot(tx, ty) || 1;
-      const lx = -ty / tl, ly = tx / tl;
-      const side = li % 2 ? 1 : -1;
-      const ln = (36 + li * 10) * (base / 900 + .55) * (1 + .14 * Math.sin(t * 1.3 + li * 2));
-      const o = pw(ax + (tx / tl) * ln * .85 + lx * side * ln, ay + (ty / tl) * ln * .85 + ly * side * ln);
-      const c1x = ax + lx * side * ln * 1.25, c1y = ay + ly * side * ln * 1.25;
-      const c2x = ax + (tx / tl) * ln * .95, c2y = ay + (ty / tl) * ln * .95;
-      const M = 14;
-      for (let j = 1; j <= M; j++) {
-        const u = j / M, iu = 1 - u;
-        put(iu * iu * ax + 2 * iu * u * c1x + u * u * o[0], iu * iu * ay + 2 * iu * u * c1y + u * u * o[1], j + li * 5, 0);
-        put(iu * iu * o[0] + 2 * iu * u * c2x + u * u * ax, iu * iu * o[1] + 2 * iu * u * c2y + u * u * ay, j + li * 7 + 2, 0);
-      }
-    }
-  }
 
   renderVals() {
-    const f = this.state.flipped;
     const m = this.state.mob;
-    const tf = i => (f === i ? 'rotateY(180deg)' : 'rotateY(0deg)');
+    const o = this.state.open;
+    const cur = o >= 0 ? PROJECTS[o] : PROJECTS[0];
+    const nxt = PROJECTS[((o < 0 ? 0 : o) + 1) % PROJECTS.length];
+    const z = this.state.zoom;
     return {
       navDir: m ? 'column' : 'row',
-      navGap: m ? 'clamp(14px, 3.5vh, 40px)' : 'clamp(40px, 9vw, 140px)',
       navSize: m ? 'clamp(46px, 16vw, 104px)' : 'clamp(34px, 7.4vw, 118px)',
       navSideFlex: m ? '0 0 auto' : '1 1 0%',
       navLeftJustify: m ? 'center' : 'flex-end',
       navRightJustify: m ? 'center' : 'flex-start',
       designMargin: m ? 'clamp(14px, 3.5vh, 40px) 0' : '0 clamp(40px, 9vw, 140px)',
       railDir: m ? 'column' : 'row',
-      railGap: m ? '26px' : 'clamp(28px, 4vw, 64px)',
+      railGap: m ? '30px' : 'clamp(28px, 4vw, 64px)',
       railOX: m ? 'hidden' : 'auto',
       railOY: m ? 'auto' : 'hidden',
-      railPad: m ? '4px clamp(18px, 5vw, 40px) 36px' : '8px clamp(24px, 8vw, 160px) 12px',
+      railPad: m ? '4px clamp(18px, 5vw, 40px) 36px' : '8px max(clamp(24px, 8vw, 160px), calc(50vw - min(260px, 39vw))) 12px',
       railSnap: m ? 'y proximity' : 'none',
       cardW: m ? '100%' : 'min(520px, 78vw)',
-      cardH: m ? 'min(620px, 74dvh)' : 'min(660px, 68vh)',
+      cardH: m ? 'min(560px, 68dvh)' : 'min(660px, 66vh)',
+      showArrows: !m,
       aboutDir: m ? 'column' : 'row',
       aboutWrap: m ? 'nowrap' : 'wrap',
       aboutFlex: m ? '0 0 auto' : '1 1 380px',
       portraitW: m ? 'min(240px, 58vw)' : 'min(280px, 42vw)',
       pageScroll: m ? 'auto' : 'visible',
-      closeHint: m ? 'tap to close' : 'click to close',
       tapMin: m ? '44px' : '0px',
       tapPad: m ? '0 12px' : '0px',
       tapNeg: m ? '-12px 0 -12px -12px' : '0px',
       tapPadBtn: m ? '0 14px' : '0px',
       tapNegBtn: m ? '-14px' : '0px',
-      railRef: this.railRef,
-      farRef: this.farRef,
-      nearRef: this.nearRef,
+      railRef: this.railRef, farRef: this.farRef, nearRef: this.nearRef,
+      progRef: this.progRef, countRef: this.countRef, panelRef: this.panelRef, heroRef: this.heroRef, bodyRef: this.bodyRef,
+      pageOp: this.state.pageOp,
       isCover: this.state.page === 'cover',
       isDesign: this.state.page === 'design',
       isAbout: this.state.page === 'about',
@@ -1138,11 +1519,34 @@ class Component extends DCLogic {
       goContact: this.nav('contact'),
       agitateOn: () => { this.agitTarget = 1; },
       agitateOff: () => { this.agitTarget = 0; },
-      flip0: this.flip(0), flip1: this.flip(1), flip2: this.flip(2), flip3: this.flip(3), flip4: this.flip(4), flip5: this.flip(5),
-      tf0: tf(0), tf1: tf(1), tf2: tf(2), tf3: tf(3), tf4: tf(4), tf5: tf(5),
+      projects: PROJECTS.map(p => ({
+        i: p.i, num: p.num, name: p.num + ' \u00b7 ' + p.title, title: p.title, tag: p.tag, year: p.year, cover: p.coverSrc, alt: p.alt, pos: p.pos,
+        label: p.title + ', ' + p.tag + ' ' + p.year + ', open project',
+        open: ev => { if (ev) ev.preventDefault(); this.openProject(p.i); }
+      })),
+      prevCard: () => this.stepCard(-1),
+      nextCard: () => this.stepCard(1),
+      hasOpen: o >= 0,
+      cur: { ...cur, gallery: cur.galleryV },
+      nxt: { title: nxt.title, cover: nxt.coverSrc },
+      heroVis: this.state.heroVis,
+      panelCols: m ? '1fr' : 'minmax(0, 46fr) minmax(0, 54fr)',
+      heroPos: m ? 'relative' : 'sticky',
+      heroH: m ? '64dvh' : '100dvh',
+      heroPad: m ? '0' : 'clamp(16px, 2vw, 28px)',
+      bodyPad: m ? '24px 20px 40px' : 'clamp(28px, 3.2vw, 48px) clamp(24px, 4vw, 64px) clamp(28px, 4vh, 48px) clamp(12px, 2vw, 28px)',
+      galCols: m ? 1 : 2,
+      closeProject: ev => { if (ev) ev.preventDefault(); this.closeProject(); },
+      nextProject: ev => { if (ev) ev.preventDefault(); this.switchProject(o + 1); },
+      prevProject: ev => { if (ev) ev.preventDefault(); this.switchProject(o - 1); },
+      hasZoom: !!z,
+      zoomSrc: z ? z.list[z.i].src : '',
+      zoomAlt: z ? z.list[z.i].alt : '',
+      zoomCount: z ? String(z.i + 1).padStart(2, '0') + ' / ' + String(z.list.length).padStart(2, '0') : '',
+      zoomHint: m ? 'tap to close' : '← → to browse · esc to close',
+      closeZoom: () => this.setState({ zoom: null }),
       formSent: this.state.sent,
       formHidden: !this.state.sent,
-      formSending: this.state.sending,
       sendBtnText: this.state.sending ? 'sending...' : 'send →',
       formError: this.state.sendError,
       hasError: !!this.state.sendError,
