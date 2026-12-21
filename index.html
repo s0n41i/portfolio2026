@@ -187,9 +187,9 @@
                 onClick="{{ p.open }}"
                 style="flex: 0 0 auto; position: relative; width: {{ cardW }}; height: {{ cardH }}; display: flex; flex-direction: column; gap: 14px; cursor: pointer; scroll-snap-align: center;">
                 <div class="om-media" data-media="{{ p.i }}"
-                  style="position: relative; flex: 1; overflow: hidden; background: #E4E1D8;">
+                  style="position: relative; flex: 1; overflow: hidden; background: {{ p.mbg }};">
                   <img class="om-img" sc-camel-src="{{ p.cover }}" alt="{{ p.alt }}"
-                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ p.pos }};" />
+                    style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: {{ p.fit }}; object-position: {{ p.pos }};" />
                 </div>
                 <div
                   style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; letter-spacing: .16em; text-transform: uppercase;">
@@ -324,7 +324,7 @@
             <div style="position: {{ heroPos }}; top: 0; height: {{ heroH }}; padding: {{ heroPad }}; box-sizing: border-box;">
               <div ref="{{ heroRef }}" style="position: relative; width: 100%; height: 100%; overflow: hidden; background: {{ cur.bg2 }}; visibility: {{ heroVis }}; transition: background-color .7s ease;">
                 <img sc-camel-src="{{ cur.coverFull }}" alt="{{ cur.alt }}"
-                  style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ cur.pos }};" />
+                  style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: {{ cur.fit }}; object-position: {{ cur.pos }};" />
               </div>
             </div>
 
@@ -415,15 +415,16 @@ const IMG = s => 'img/' + s + '.webp';
 const FULL = s => 'img/' + s + '-full.webp';
 const PROJECTS = [
   {
-    key: 'mira', title: 'Mira', tag: 'neurotech', year: '2026', bg: '#E4E6E3', bg2: '#D8DBD7', fg: '#14140F',
-    cover: 'mira-fit', alt: 'A woman wearing the Mira EEG headband while doing an assessment on a tablet', pos: '50% 40%',
-    text: 'An at-home weekly assessment for Parkinson\u2019s and the Lewy body spectrum, built at the Oxford Neurotech Hackathon. A dry-electrode EEG headband, a wrist motion sensor, webcam tasks and speech come together in one guided session, so cognition can be tracked between clinic visits, not just movement. I designed the headband and wrist sensor, the patient flow and the clinician dashboard.',
+    key: 'mira', title: 'Mira', tag: 'neurotech', year: '2026', bg: '#E9E9E7', bg2: '#DADBDA', fg: '#14140F',
+    cover: 'mira-headband-tall', alt: 'Render of the Mira EEG headband', pos: '50% 50%',
+    text: 'A prototype for tracking changes between appointments for people living with Parkinson\u2019s or Lewy body dementia. Short, repeatable at-home sessions pair an EEG headband, motion sensing and voice tasks, so a care team has more than one clinic snapshot to talk through. Built at the Oxford NeuroTech Hackathon, where it won the MedTech track; I now co-lead it.',
     gallery: [
-      ['mira-headband-hero', 'Render of the Mira EEG headband'],
-      ['mira-cuff-worn', 'Render of the Mira wrist motion sensor worn on the forearm'],
+      ['mira-headband-hero', 'Mira EEG headband'],
+      ['mira-headband-top', 'Mira headband from above'],
+      ['mira-cuff-worn', 'Mira wrist motion sensor worn on the forearm'],
       ['mira-headband-inner', 'Inside of the headband showing the dry electrodes'],
-      ['mira-prototype-photo', 'Working hackathon prototype of the wrist sensor'],
-      ['mira-dashboard', 'Clinician dashboard with domain trends and a flagged change']
+      ['mira-cuff-landscape', 'Mira wrist motion sensor'],
+      ['mira-headband-rear', 'Mira headband from behind']
     ]
   },
   {
@@ -480,6 +481,7 @@ const PROJECTS = [
   }
 ].map((p, i) => ({
   ...p, i: i, num: String(i + 1).padStart(2, '0'),
+  fit: p.fit || 'cover', mbg: p.mbg || '#E4E1D8',
   coverSrc: IMG(p.cover), coverFull: FULL(p.cover),
   galleryV: p.gallery.map(g => ({ src: IMG(g[0]), full: FULL(g[0]), alt: g[1] }))
 }));
@@ -775,12 +777,12 @@ class Component extends DCLogic {
 
   /* ---------------- project view ---------------- */
 
-  fly(src, from, to, dur, done) {
+  fly(src, from, to, dur, done, p) {
     const img = document.createElement('img');
     img.src = src;
     img.alt = '';
     Object.assign(img.style, {
-      position: 'fixed', zIndex: 30, objectFit: 'cover', pointerEvents: 'none', margin: 0,
+      position: 'fixed', zIndex: 30, objectFit: p ? p.fit : 'cover', background: p ? p.mbg : 'transparent', pointerEvents: 'none', margin: 0,
       left: from.x + 'px', top: from.y + 'px', width: from.w + 'px', height: from.h + 'px'
     });
     document.body.appendChild(img);
@@ -821,7 +823,7 @@ class Component extends DCLogic {
       this.fly(PROJECTS[i].coverSrc, from, to, 820, () => {
         this.setState({ heroVis: 'visible' });
         this.busy = false;
-      });
+      }, PROJECTS[i]);
     });
   }
 
@@ -843,7 +845,7 @@ class Component extends DCLogic {
     const from = rectOf(hero);
     this.setState({ heroVis: 'hidden' });
     panel.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: this.clipFrom(to) }], { duration: 640, easing: EASE, fill: 'forwards' });
-    this.fly(PROJECTS[i].coverSrc, from, to, 640, done);
+    this.fly(PROJECTS[i].coverSrc, from, to, 640, done, PROJECTS[i]);
     setTimeout(() => { const c = this.cards()[i]; c && c.focus && c.focus({ preventScroll: true }); }, 700);
   }
 
@@ -1426,7 +1428,7 @@ class Component extends DCLogic {
       agitateOn: () => { this.agitTarget = 1; },
       agitateOff: () => { this.agitTarget = 0; },
       projects: PROJECTS.map(p => ({
-        i: p.i, num: p.num, name: p.num + ' \u00b7 ' + p.title, title: p.title, tag: p.tag, year: p.year, cover: p.coverSrc, alt: p.alt, pos: p.pos,
+        fit: p.fit, mbg: p.mbg, i: p.i, num: p.num, name: p.num + ' \u00b7 ' + p.title, title: p.title, tag: p.tag, year: p.year, cover: p.coverSrc, alt: p.alt, pos: p.pos,
         label: p.title + ', ' + p.tag + ' ' + p.year + ', open project',
         open: ev => { if (ev) ev.preventDefault(); this.openProject(p.i); }
       })),
