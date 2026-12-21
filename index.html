@@ -170,7 +170,7 @@
               style="font-weight: 500; display: inline-flex; align-items: center; text-shadow: 0 0 10px #EFEDE6, 0 0 10px #EFEDE6, 0 0 18px #EFEDE6; min-height: {{ tapMin }}; margin: {{ tapNeg }}; padding: {{ tapPad }}; transition: color .8s cubic-bezier(.35,0,.2,1);"
               style-hover="color: #B33463;">← return to home</a>
             <div style="display: flex; align-items: center; gap: 18px;">
-              <span ref="{{ countRef }}" style="font-variant-numeric: tabular-nums; opacity: .55;">01 / 05</span>
+              <span ref="{{ countRef }}" style="font-variant-numeric: tabular-nums; opacity: .55;">01 / {{ projTotal }}</span>
               <sc-if value="{{ showArrows }}">
                 <span style="display: inline-flex; gap: 8px;">
                   <button type="button" class="om-arrow" onClick="{{ prevCard }}" aria-label="previous project">←</button>
@@ -333,7 +333,7 @@
 
               <div
                 style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: .18em; text-transform: uppercase;">
-                <span style="opacity: .6; font-variant-numeric: tabular-nums;">{{ cur.num }} / 05</span>
+                <span style="opacity: .6; font-variant-numeric: tabular-nums;">{{ cur.num }} / {{ projTotal }}</span>
                 <span style="display: inline-flex; gap: 8px;">
                   <button type="button" class="om-arrow om-arrow-inv" onClick="{{ prevProject }}" aria-label="previous project">←</button>
                   <button type="button" class="om-arrow om-arrow-inv" onClick="{{ nextProject }}" aria-label="next project">→</button>
@@ -414,6 +414,18 @@ const PAGES = ['cover', 'design', 'about', 'contact'];
 const IMG = s => 'img/' + s + '.webp';
 const FULL = s => 'img/' + s + '-full.webp';
 const PROJECTS = [
+  {
+    key: 'mira', title: 'Mira', tag: 'neurotech', year: '2026', bg: '#E4E6E3', bg2: '#D8DBD7', fg: '#14140F',
+    cover: 'mira-fit', alt: 'A woman wearing the Mira EEG headband while doing an assessment on a tablet', pos: '50% 40%',
+    text: 'An at-home weekly assessment for Parkinson\u2019s and the Lewy body spectrum, built at the Oxford Neurotech Hackathon. A dry-electrode EEG headband, a wrist motion sensor, webcam tasks and speech come together in one guided session, so cognition can be tracked between clinic visits, not just movement. I designed the headband and wrist sensor, the patient flow and the clinician dashboard.',
+    gallery: [
+      ['mira-headband-hero', 'Render of the Mira EEG headband'],
+      ['mira-cuff-worn', 'Render of the Mira wrist motion sensor worn on the forearm'],
+      ['mira-headband-inner', 'Inside of the headband showing the dry electrodes'],
+      ['mira-prototype-photo', 'Working hackathon prototype of the wrist sensor'],
+      ['mira-dashboard', 'Clinician dashboard with domain trends and a flagged change']
+    ]
+  },
   {
     key: 'sunny', title: 'sunny', tag: 'robotics', year: '2026', bg: '#3F5646', bg2: '#34493A', fg: '#EFEDE6',
     cover: 'generated-image-ms76nfky83jyjmk4t222spbdvd863c6y', alt: 'Sunny, a soft social robot', pos: '50% 40%',
@@ -1420,6 +1432,7 @@ class Component extends DCLogic {
       })),
       prevCard: () => this.stepCard(-1),
       nextCard: () => this.stepCard(1),
+      projTotal: String(PROJECTS.length).padStart(2, '0'),
       hasOpen: o >= 0,
       cur: { ...cur, gallery: cur.galleryV },
       nxt: { title: nxt.title, cover: nxt.coverSrc },
