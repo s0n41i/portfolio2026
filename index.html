@@ -36,16 +36,8 @@
         .om-root[data-hot] .om-page { mix-blend-mode: multiply !important; }
         .om-root[data-hot] .om-cover { color: #000 !important; }
         .ink-nav { padding: .13em 0; margin: -.13em 0; }
-        /* colour soaks in from where the cursor touched: a few blots of uneven size, roughened by the ink filter */
-        .ink-nav[data-bleed] {
-          color: transparent !important; -webkit-text-fill-color: transparent;
-          background: radial-gradient(circle at var(--x) var(--y), var(--hot) calc(var(--r) - 7px), transparent var(--r)),
-            radial-gradient(circle at calc(var(--x) + .75em) 22%, var(--hot) calc(var(--r) * .8 - .46em), transparent calc(var(--r) * .8 - .4em)),
-            radial-gradient(circle at calc(var(--x) - .7em) 76%, var(--hot) calc(var(--r) * .85 - .46em), transparent calc(var(--r) * .85 - .4em)),
-            radial-gradient(circle at calc(var(--x) + 1.5em) 80%, var(--hot) calc(var(--r) * .8 - 1.01em), transparent calc(var(--r) * .8 - .95em)),
-            radial-gradient(circle at calc(var(--x) - 1.5em) 25%, var(--hot) calc(var(--r) * .8 - 1.06em), transparent calc(var(--r) * .8 - 1em)), #000;
-          -webkit-background-clip: text; background-clip: text;
-        }
+        /* while a word is bleeding it is drawn by BleedWord on a canvas laid exactly over it */
+        .ink-nav[data-wet] { color: transparent !important; -webkit-text-fill-color: transparent; }
         .ink-s { font-weight: 640; letter-spacing: -.035em; line-height: 1; text-transform: none; filter: url(#ink-s); }
         .mono { font: 400 11px/1.55 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0; }
 
@@ -273,6 +265,7 @@ float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float L(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+float hairAt(vec2 p,float a){ float c=cos(a),s=sin(a); p=mat2(c,-s,s,c)*p; return pow(1.-abs(2.*n2(p*vec2(.07,.5))-1.),4.); }
 void main(){
   vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
   vec2 q=px/dpr;
@@ -306,10 +299,11 @@ void main(){
   float T=.30+.34*line*(.45+.9*drag)+.30*(grain-.35);
   T+=(1.-wet)*1.5*(.55+.9*n2(q*.012+3.));                          // ink soaking in / drying out
   T+=lift*1.6*smoothstep(.62,.98,uv.y+(n2(q*.03)-.5)*.2);          // frays out where the footage is cut off mid-page
-  // colour runs out from the cursor in uneven tongues; the wet edge swells the ink as it passes
-  float run=distance(q,spill.xy)+(n2(q*.011+5.)-.5)*300.+(n2(q*.05)-.5)*70.+(drag-.5)*50.;
-  float hot=1.-smoothstep(spill.z-60.,spill.z,run);
-  T-=hot*(1.-hot)*1.1*smoothstep(.02,.15,d);
+  // colour wicks out from the cursor: a ragged front with fingers running ahead along the paper
+  float hair=max(hairAt(q,.5),max(hairAt(q+41.,2.1),hairAt(q+83.,-.9)));
+  float run=distance(q,spill.xy)+(n2(q*.011+5.)-.5)*300.+(n2(q*.042)-.5)*110.+(n2(q*.13)-.5)*40.-hair*55.+(drag-.5)*40.;
+  run-=smoothstep(.6,.9,n2(q*.03+19.))*60.;                           // soft blooms that run ahead
+  float hot=1.-smoothstep(spill.z-300.,spill.z,run);
   float a=smoothstep(T-.05,T+.05,d);
   gl_FragColor=vec4(ink*hot*a,a);
 }
@@ -332,6 +326,146 @@ if (!document.getElementById('ink-defs')) {
   d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   d.innerHTML = '<svg width="0" height="0">' + inkFilter('ink-l', 5, 2.1, 6.2, 4.5, 13.1) + inkFilter('ink-wet', 10, 4, 4.4, 6, 13.1) + inkFilter('ink-s', 2.5, .9, 6.4, 2.4, 13.1) + '</svg>';
   document.body.appendChild(d);
+}
+
+/* A word soaking up coloured ink. The letters are redrawn from a mask (sharp, near and wide blurs of
+   the glyphs), so the colour can run past their edges: feathering, wicking along paper fibres,
+   spotting just outside, and pooling darker at its limit. */
+const BLEED_SHADER = `precision highp float;
+uniform sampler2D m;       // r: letter body, g: wide blur, b: near blur
+uniform vec2 size, at;     // css px: canvas, and where the cursor touched
+uniform float dpr, R, soak, k;   // device ratio, how far the colour has run, how long it has sat, font scale
+uniform vec3 hot;
+float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ return .55*n2(p)+.3*n2(p*2.13+7.1)+.15*n2(p*4.37+3.3); }
+// a hair of paper: a thin ridge in noise stretched along one direction
+float fibre(vec2 p,float a){ float c=cos(a),s=sin(a); p=mat2(c,-s,s,c)*p; return pow(1.-abs(2.*n2(p*vec2(.09,.6))-1.),4.); }
+void main(){
+  vec2 q=vec2(gl_FragCoord.x, size.y*dpr-gl_FragCoord.y)/dpr;
+  // the same wobble and grit the titles have at rest
+  vec2 w=(vec2(n2(q*.045),n2(q*.045+31.))-.5)*5.*k + (vec2(n2(q*.5),n2(q*.5+17.))-.5)*4.5;
+  vec3 t=texture2D(m,(q+w)/size).rgb;
+  float speck=step(.13,fbm(q*.55+9.));
+  float body=smoothstep(.30,.46,t.r)*speck;
+
+  // colour diffuses out from the cursor: a long, soft ramp from black, only loosely uneven
+  float d=distance(q,at)+((fbm(q*.016/k)-.5)*130.+(fbm(q*.06/k)-.5)*30.)*k;
+  float run=R-d;
+  float wetted=smoothstep(0.,190.*k,run);
+  float spread=smoothstep(30.*k,260.*k,run)*(.7+.3*soak);      // the bloom follows behind, and keeps creeping
+
+  // past the edge of the letters: one continuous fade, its outline pulled about by the paper
+  vec2 drift=(vec2(fbm(q*.045/k),fbm(q*.045/k+31.))-.5)*26.*k+(vec2(n2(q*.2),n2(q*.2+17.))-.5)*4.;
+  vec3 s=texture2D(m,(q+drift)/size).rgb;
+  float hair=max(fibre(q/k,.5),max(fibre(q/k+41.,2.1),fibre(q/k+83.,-.9)));
+  float field=s.b*.55+s.g*.75+(fbm(q*.07/k)-.5)*.16*smoothstep(.0,.2,s.g)+hair*.09*smoothstep(.02,.2,s.g);
+  float halo=pow(smoothstep(.035,.78,field),1.35)*.74*spread*(1.-body)*(.93+.14*n2(q*.8));
+
+  // inside the stroke black turns to colour; the densest dye sits where the cursor went in
+  float deep=1.-smoothstep(0.,420.*k,run);
+  vec3 ink=hot*(.93+.07*deep)*(.95+.1*n2(q*.9));
+  float a=body+halo;
+  vec3 col=ink*(body*wetted+halo);
+  gl_FragColor=vec4(col,a);
+}`;
+
+class BleedWord {
+  constructor(el, x, y) {
+    this.el = el;
+    this.t = 0;
+    this.p = 0;
+    this.on = true;
+    const b = el.getBoundingClientRect(), cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
+    const pad = this.pad = Math.ceil(size * .3), dpr = this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = this.w = Math.ceil(b.width + pad * 2), H = this.h = Math.ceil(b.height + pad * 2);
+    this.at = [x + pad, y + pad];
+    this.k = size / 150;
+    this.reach = Math.max(x, b.width - x) + b.height + size * .7;
+
+    const c = this.canvas = document.createElement('canvas');
+    c.width = W * dpr; c.height = H * dpr;
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;z-index:5;pointer-events:none;width:' + W + 'px;height:' + H + 'px';
+    const g = this.gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!g) return;
+    const p = g.createProgram();
+    [[g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [g.FRAGMENT_SHADER, BLEED_SHADER]].forEach(s => {
+      const sh = g.createShader(s[0]);
+      g.shaderSource(sh, s[1]); g.compileShader(sh); g.attachShader(p, sh);
+    });
+    g.bindAttribLocation(p, 0, 'a');
+    g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(p)); this.gl = null; return; }
+    g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, this.mask(el.textContent.trim(), cs, size));
+    this.u = {};
+    ['size', 'at', 'dpr', 'R', 'soak', 'k', 'hot'].forEach(n => { this.u[n] = g.getUniformLocation(p, n); });
+    g.uniform2f(this.u.size, W, H);
+    g.uniform2f(this.u.at, ...this.at);
+    g.uniform1f(this.u.dpr, dpr);
+    g.uniform1f(this.u.k, this.k);
+    g.viewport(0, 0, c.width, c.height);
+    document.body.appendChild(c);
+  }
+
+  /* the word set exactly as the page sets it, then blurred three ways into one texture.
+     shadowBlur does the blurring because Safari has no canvas filter. */
+  mask(text, cs, size) {
+    const { w: W, h: H, pad, dpr } = this;
+    const layer = sigma => {
+      const c = document.createElement('canvas');
+      c.width = W * dpr; c.height = H * dpr;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.font = cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+      const tm = x.measureText(text), asc = tm.fontBoundingBoxAscent, desc = tm.fontBoundingBoxDescent;
+      const lh = parseFloat(cs.lineHeight) || size;
+      const base = pad + parseFloat(cs.paddingTop) + (lh - asc - desc) / 2 + asc;
+      const ls = parseFloat(cs.letterSpacing) || 0, away = c.width * 2;
+      x.fillStyle = '#fff';
+      x.shadowColor = '#fff'; x.shadowBlur = sigma * 2 * dpr; x.shadowOffsetX = away;
+      for (let i = 0; i < text.length; i++) x.fillText(text[i], pad + x.measureText(text.slice(0, i)).width + i * ls - away / dpr, base);
+      return x.getImageData(0, 0, c.width, c.height);
+    };
+    const body = layer(2.1), wide = layer(Math.max(5, size * .075)), near = layer(Math.max(3, size * .032));
+    for (let i = 0; i < body.data.length; i += 4) { body.data[i + 1] = wide.data[i]; body.data[i + 2] = near.data[i]; }
+    return body;
+  }
+
+  /* returns false once the ink has drawn back and the word can be plain type again */
+  step(dt, hot, still) {
+    const g = this.gl;
+    this.p = still ? (this.on ? 1 : 0) : Math.max(0, Math.min(1, this.p + (this.on ? dt / 1.6 : -dt / .7)));
+    this.t = this.on ? this.t + dt : this.t;
+    if (!g || !this.el.isConnected || (!this.p && !this.on)) return false;
+    const b = this.el.getBoundingClientRect();
+    this.canvas.style.left = (b.left - this.pad) + 'px';
+    this.canvas.style.top = (b.top - this.pad) + 'px';
+    g.uniform1f(this.u.R, (this.reach + 330 * this.k) * this.p * this.p * (3 - 2 * this.p) - 70 * this.k);
+    g.uniform1f(this.u.soak, still ? 1 : Math.min(1, this.t / 2.5) * (this.on ? 1 : this.p));
+    g.uniform3f(this.u.hot, ...hot);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    this.el.setAttribute('data-wet', '');
+    return true;
+  }
+
+  destroy() {
+    this.el.removeAttribute('data-wet');
+    this.canvas.remove();
+    const lose = this.gl && this.gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+  }
 }
 
 const PAGES = ['cover', 'design', 'about', 'contact'];
@@ -558,6 +692,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
+    if (this.wetWords) this.wetWords.forEach(w => w.destroy());
     cancelAnimationFrame(this.railRAF);
     if (this.clip) this.clip.pause();
     window.removeEventListener('resize', this.resize);
@@ -847,14 +982,9 @@ class Component extends DCLogic {
     this.agitTarget = ev ? 1 : 0;
     this.wetWords.forEach(w => { w.on = false; });
     if (!ev) return;
-    const el = ev.currentTarget, b = el.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+    const el = ev.currentTarget, b = el.getBoundingClientRect();
     let w = [...this.wetWords].find(w => w.el === el);
-    if (!w) {
-      w = { el, p: 0, reach: Math.max(x, b.width - x) + b.height };
-      this.wetWords.add(w);
-      el.style.setProperty('--x', x + 'px');
-      el.style.setProperty('--y', y + 'px');
-    }
+    if (!w) this.wetWords.add(w = new BleedWord(el, ev.clientX - b.left, ev.clientY - b.top));
     w.on = true;
     if (!this.flow) this.flowAt = [ev.clientX, ev.clientY];
   }
@@ -862,14 +992,10 @@ class Component extends DCLogic {
     const dt = Math.min(.05, (now - (this.bledAt || now)) / 1000);
     this.bledAt = now;
     if (!this.agitTarget && !this.flow && !this.wetWords.size) return;
-    const step = (p, on, secs) => this.rm ? (on ? 1 : 0) : Math.max(0, Math.min(1, p + (on ? dt / secs : -dt / .45)));
-    this.flow = step(this.flow, this.agitTarget, 1.5);
+    this.flow = this.rm ? (this.agitTarget ? 1 : 0) : Math.max(0, Math.min(1, this.flow + (this.agitTarget ? dt / 2.2 : -dt / .7)));
+    const hot = FLOWERS[this.fl || 0].ink.map(c => c / 255);
     this.wetWords.forEach(w => {
-      const p = step(w.p, w.on, .75);
-      if (p !== w.p) w.el.style.setProperty('--r', w.reach * (1 - (1 - p) ** 2) + 'px');
-      w.p = p;
-      w.el.toggleAttribute('data-bleed', p > 0);
-      if (!p && !w.on) this.wetWords.delete(w);
+      if (!w.step(dt, hot, this.rm)) { w.destroy(); this.wetWords.delete(w); }
     });
     const root = document.querySelector('.om-root');
     if (root) root.toggleAttribute('data-hot', this.flow > 0 || this.wetWords.size > 0);
@@ -915,7 +1041,7 @@ class Component extends DCLogic {
     g.uniform1f(this.u.rot, rot);
     g.uniform1f(this.u.dark, f.dark);
     g.uniform3f(this.u.ink, ...f.ink.map(c => c / 255));
-    g.uniform3f(this.u.spill, this.flowAt[0], this.flowAt[1], (Math.hypot(W, H) / d + 420) * (1 - (1 - this.flow) ** 2) - 210);
+    g.uniform3f(this.u.spill, this.flowAt[0], this.flowAt[1], (Math.hypot(W, H) / d + 720) * this.flow - 210);
     g.uniform2f(this.u.vpx, v.videoWidth, v.videoHeight);
     g.uniform1f(this.u.dpr, d);
     g.uniform1f(this.u.wet, wet);
