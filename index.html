@@ -420,6 +420,18 @@ const IMG = s => 'img/' + s + '.webp';
 const FULL = s => 'img/' + s + '-full.webp';
 const PROJECTS = [
   {
+    key: 'eve', title: 'eve', tag: 'wearables', year: '2026', bg: '#B4B8A3', bg2: '#A3A892', fg: '#14140F', mbg: '#A3A892',
+    cover: 'eve-trio', alt: 'Three eve bands in cream, blue and olive linked together, with their thumb rings floating around them', pos: '64% 12%',
+    text: 'If someone\u2019s hands are going to teach a robot to sew, what do they wear while they do it? For a team project at Imperial College London and the Royal College of Art, we looked at robot learning for granular tasks, especially craft. Most of the existing tech looks like lab equipment, so we wanted to create something much more playful and conducive to craft. eve is a concept for a woven band and a thumb ring, with soft silicone on the inside where the sensors sit and read your muscles as you work. We kept everything off the fingertips, because you need to feel the thread.',
+    gallery: [
+      ['eve-exploded', 'Exploded view of the blue eve band and thumb ring, showing the circuit boards, battery and seals'],
+      ['eve-cream', 'Cream eve band and thumb ring on linen'],
+      ['eve-olive', 'Olive eve band and thumb ring on linen'],
+      ['eve-blue', 'Blue eve band and thumb ring on linen'],
+      ['eve-apart', 'Blue eve band taken apart on sage paper, with its 14 electrodes laid out in a row']
+    ]
+  },
+  {
     key: 'mira', title: 'Mira', tag: 'neurotech', year: '2026', bg: '#E9E9E7', bg2: '#FFFFFF', fg: '#14140F', mbg: '#FFFFFF',
     cover: 'mira-cuff-worn', alt: 'Render of the Mira wrist motion sensor worn on the forearm', pos: '50% 50%', fit: 'contain',
     text: 'A prototype for tracking changes between appointments for people living with Parkinson\u2019s or Lewy body dementia. Short, repeatable at-home sessions pair an EEG headband, motion sensing and voice tasks, so a care team has more than one clinic snapshot to talk through. Built at the Oxford NeuroTech Hackathon, where it won the MedTech track; I now co-lead it.',
