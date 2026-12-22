@@ -31,8 +31,11 @@
 
         /* titles: tight grotesque, bled and blotted by the ink filters added in the script below */
         .ink { font-weight: 640; letter-spacing: -.045em; line-height: .92; text-transform: none; filter: url(#ink-l); }
-        .ink-nav { transition: color .25s ease; }
-        .ink-nav:focus-visible { color: var(--hot); }
+        /* at rest the home page knocks out of the flower (difference); while a link is hot it overprints instead,
+           because difference shifts colours on wide-gamut screens */
+        .om-root[data-hot] .om-page { mix-blend-mode: multiply !important; }
+        .om-root[data-hot] .om-cover { color: #000 !important; }
+        @keyframes om-hot { from { color: #000; } to { color: var(--hot); } }
         .ink-s { font-weight: 640; letter-spacing: -.035em; line-height: 1; text-transform: none; filter: url(#ink-s); }
         .mono { font: 400 11px/1.55 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0; }
 
@@ -60,7 +63,8 @@
         .om-field:focus { box-shadow: 0 1px 0 #000; }
 
         @media (hover: hover) {
-          .ink-nav:hover { filter: url(#ink-wet); color: var(--hot); }
+          .ink-nav:hover { filter: url(#ink-wet); }
+          .om-root[data-hot] .ink-nav:hover { color: var(--hot); animation: om-hot .25s ease; }
           .om-link:hover::after { transform: scaleX(1); transform-origin: 0 50%; }
           .om-card:hover .om-img { filter: none; }
         }
@@ -78,9 +82,9 @@
       <canvas ref="{{ farRef }}" aria-hidden="true"
         style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: {{ flowerOp }}; transition: opacity .5s ease;"></canvas>
 
-      <div style="opacity: {{ pageOp }}; transition: opacity .3s cubic-bezier(.4,0,.2,1); mix-blend-mode: {{ pageBlend }};">
+      <div class="om-page" style="opacity: {{ pageOp }}; transition: opacity .3s cubic-bezier(.4,0,.2,1); mix-blend-mode: {{ pageBlend }};">
       <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
-        <div style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="om-cover" style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
           <div>Sonali Patel</div>
           <nav aria-label="main" style="display: flex; flex-direction: column; align-items: flex-start; gap: .04em; font-size: {{ navSize }}; margin-left: -.05em;">
             <a class="ink ink-nav" href="#about" onClick="{{ goAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
@@ -589,7 +593,7 @@ class Component extends DCLogic {
   goto(page, push) {
     if (page === this.state.page && this.state.open < 0) return;
     if (push !== false) this.push(page, -1);
-    this.agitTarget = 0;
+    this.setHot(false);
     clearTimeout(this.pageT);
     if (this.rm) { this.setState({ page: page, open: -1, zoom: null }); return; }
     this.setState({ pageOp: 0 });
@@ -821,10 +825,14 @@ class Component extends DCLogic {
     this.fl = n;
     this.clip = this.loadFlower(n);
     this.asked = false;
-    // the home links are drawn in "difference", so their hover colour is stored inverted
-    document.documentElement.style.setProperty('--hot', 'rgb(' + FLOWERS[n].ink.map(c => 255 - c).join(',') + ')');
+    document.documentElement.style.setProperty('--hot', 'rgb(' + FLOWERS[n].ink.join(',') + ')');
   }
 
+  setHot(on) {
+    this.agitTarget = on ? 1 : 0;
+    const root = document.querySelector('.om-root');
+    if (root) root.toggleAttribute('data-hot', on);
+  }
   flowerOn() { return this.state.open < 0 && (this.state.page === 'cover' || (this.state.page === 'contact' && !this.mob)); }
 
   loop = now => {
@@ -947,8 +955,8 @@ class Component extends DCLogic {
       goDesign: this.nav('design'),
       goAbout: this.nav('about'),
       goContact: this.nav('contact'),
-      agitateOn: () => { this.agitTarget = 1; },
-      agitateOff: () => { this.agitTarget = 0; },
+      agitateOn: () => this.setHot(true),
+      agitateOff: () => this.setHot(false),
       projects: PROJECTS.map(p => ({
         fit: p.fit, mbg: p.mbg, i: p.i, num: p.num, title: p.title, tag: p.tag, year: p.year, cover: p.coverSrc, alt: p.alt, pos: p.pos,
         label: p.title + ', ' + p.tag + ' ' + p.year + ', open project',
