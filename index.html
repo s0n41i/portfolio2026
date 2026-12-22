@@ -354,6 +354,11 @@
                 style="margin: 0; font-size: clamp(17px, 1.55vw, 22px); line-height: 1.6; letter-spacing: -.01em; text-wrap: pretty; max-width: 40ch;">
                 {{ cur.text }}</p>
 
+              <sc-if value="{{ cur.film }}">
+                <video ref="{{ filmRef }}" sc-camel-src="{{ cur.film }}" poster="{{ cur.filmPoster }}" aria-label="{{ cur.filmAlt }}"
+                  style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000;"></video>
+              </sc-if>
+
               <div style="column-count: {{ galCols }}; column-gap: 14px;">
                 <sc-for list="{{ cur.gallery }}" as="g">
                   <figure style="margin: 0 0 14px; break-inside: avoid; overflow: hidden; background: {{ cur.bg2 }};">
@@ -447,13 +452,17 @@ const PROJECTS = [
     ]
   },
   {
-    key: 'literasea', title: 'literaSEA', tag: 'eco design', year: '2024', bg: '#CDCCCC', bg2: '#D6D2C6', fg: '#14140F',
-    cover: 'o-litersea', alt: 'Hands assembling the literaSEA sea plant growth kit', pos: '45% 50%',
-    text: 'Based on six weeks of intensive field research into Barbadian marine relationships and hidden pollution, this project pairs an ocean literacy app with a physical sea plant growth kit. It empowers Barbadian youth to learn, cultivate coral or seamoss, track real-world impact, and actively protect local waters.',
+    key: 'ar-visor', title: 'AR visor', tag: 'wearables', year: '2026', bg: '#BDBBC1', bg2: '#000000', fg: '#14140F', mbg: '#000000', fit: 'contain',
+    cover: 'ar-visor-portrait', alt: 'Render of the AR visor from the side, its display reading HELLO with a smiley face', pos: '50% 50%',
+    text: 'A concept for an AR visor that talks to the people around you, not just the person wearing it. A small dot-matrix display on the arm says hello, winks and turns into a sound wave when audio plays. The arms curve down behind the ears into bone conduction pads, so your ears stay open, and a knit lining sits between the frame and your head.',
+    film: 'img/ar-visor-film.mp4', filmPoster: IMG('ar-visor-hero'), filmAlt: 'Film of the AR visor: rim-lit close-ups, the display animating, then an exploded view',
     gallery: [
-      ['generated-image-ms796czag1cyazdwf5fhmd518d878t9p', 'Kids assembling the literaSEA kit with the growth instructions'],
-      ['generated-image-ms73wchrkkvzyywxekz33xnakx879v4z', 'The literaSEA growth tank among plants'],
-      ['3-literasea-packaging-details', 'literaSEA packaging, growth kit booklet and app detail']
+      ['ar-visor-exploded', 'Exploded view of the AR visor showing the lens, frame, circuit boards, batteries and display'],
+      ['ar-visor-pad', 'Bone conduction pad and knit lining at the end of the arm'],
+      ['ar-visor-hello', 'The arm display saying HELLO with a smiley face'],
+      ['ar-visor-wave', 'The arm display showing a sound wave'],
+      ['ar-visor-front', 'AR visor from the front'],
+      ['ar-visor-rim', 'AR visor in low rim lighting']
     ]
   },
   {
@@ -1081,6 +1090,14 @@ class Component extends DCLogic {
     this.pts = pts;
   }
 
+  // project film: silent loop, with controls so it can be paused; stays still for reduced motion
+  setupFilm = v => {
+    if (!v || v.dataset.ready) return;
+    v.dataset.ready = '1';
+    v.muted = true; v.loop = true; v.playsInline = true; v.controls = true; v.preload = 'metadata';
+    if (!reduceMotion()) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  };
+
   loop = now => {
     this.raf = requestAnimationFrame(this.loop);
     const far = this.farRef.current, near = this.nearRef.current;
@@ -1437,6 +1454,7 @@ class Component extends DCLogic {
       hasOpen: o >= 0,
       cur: { ...cur, gallery: cur.galleryV },
       nxt: { title: nxt.title, cover: nxt.coverSrc },
+      filmRef: this.setupFilm,
       heroVis: this.state.heroVis,
       panelCols: m ? '1fr' : 'minmax(0, 46fr) minmax(0, 54fr)',
       heroPos: m ? 'relative' : 'sticky',
