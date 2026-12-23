@@ -88,9 +88,9 @@
         <div class="om-cover" style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
           <div>Sonali Patel</div>
           <nav aria-label="main" style="display: flex; flex-direction: column; align-items: flex-start; gap: .04em; font-size: {{ navSize }}; margin-left: -.05em;">
-            <a class="ink ink-nav" href="#about" onClick="{{ goAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
-            <a class="ink ink-nav" href="#design" onClick="{{ goDesign }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">design</a>
-            <a class="ink ink-nav" href="#contact" onClick="{{ goContact }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">social</a>
+            <a class="ink ink-nav" href="#about" onClick="{{ tapAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
+            <a class="ink ink-nav" href="#design" onClick="{{ tapDesign }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">design</a>
+            <a class="ink ink-nav" href="#contact" onClick="{{ tapContact }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">social</a>
           </nav>
         </div>
       </sc-if>
@@ -247,7 +247,7 @@ const clipOf = (dir, file) => [[COMMONS + dir + file + '/' + file + '.1080p.vp9.
    corner: the stem starts in the top-right corner and the flower grows down out of it.
    dark: filmed on black, so it is cut out by brightness instead of by warmth. */
 const FLOWERS = [
-  { src: clipOf('f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'), ink: [245, 51, 27], corner: false, dark: 0 },
+  { src: clipOf('f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'), ink: [209, 0, 93], corner: false, dark: 0 },
   { src: clipOf('e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'), ink: [209, 0, 93], corner: true, dark: 1 }
 ];
 const INK_SHADER = `precision highp float;
@@ -356,18 +356,16 @@ void main(){
   float wetted=smoothstep(0.,190.*k,run);
   float spread=smoothstep(30.*k,260.*k,run)*(.7+.3*soak);      // the bloom follows behind, and keeps creeping
 
-  // past the edge of the letters: one continuous fade, its outline pulled about by the paper
-  vec2 drift=(vec2(fbm(q*.045/k),fbm(q*.045/k+31.))-.5)*26.*k+(vec2(n2(q*.2),n2(q*.2+17.))-.5)*4.;
+  // the stroke swells as it soaks: dense to its edge, which the paper leaves ragged and grainy
+  vec2 drift=(vec2(n2(q*.06),n2(q*.06+31.))-.5)*5.*k+(vec2(n2(q*.3),n2(q*.3+17.))-.5)*6.;
   vec3 s=texture2D(m,(q+drift)/size).rgb;
-  float hair=max(fibre(q/k,.5),max(fibre(q/k+41.,2.1),fibre(q/k+83.,-.9)));
-  float field=s.b*.55+s.g*.75+(fbm(q*.07/k)-.5)*.16*smoothstep(.0,.2,s.g)+hair*.09*smoothstep(.02,.2,s.g);
-  float halo=pow(smoothstep(.035,.78,field),1.35)*.74*spread*(1.-body)*(.93+.14*n2(q*.8));
+  float field=s.b+(n2(q*.55)-.5)*.2+(fbm(q*.09/k)-.5)*.08*smoothstep(.02,.2,s.b);
+  float th=mix(.56,.215,spread);
+  float swell=smoothstep(th-.035,th+.035,field)*smoothstep(.01,.07,s.b)*step(.11,fbm(q*.6+23.))*wetted;
 
-  // inside the stroke black turns to colour; the densest dye sits where the cursor went in
-  float deep=1.-smoothstep(0.,420.*k,run);
-  vec3 ink=hot*(.93+.07*deep)*(.95+.1*n2(q*.9));
-  float a=body+halo;
-  vec3 col=ink*(body*wetted+halo);
+  vec3 ink=hot*(.96+.08*n2(q*.9));
+  float a=max(body,swell);
+  vec3 col=ink*max(body*wetted,swell);
   gl_FragColor=vec4(col,a);
 }`;
 
@@ -678,6 +676,11 @@ class Component extends DCLogic {
     this.flow = 0;          // 0..1, how far the hover colour has run through the flower
     this.flowAt = [0, 0];
     this.wetWords = new Set();
+    this.touch = !(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+    this.since = performance.now();
+    this.tapped = -1e9;
+    this.turn = 0;
+    window.addEventListener('touchend', this.wake, { passive: true });
     this.setupFlower();
     this.resize();
     window.addEventListener('resize', this.resize);
@@ -693,6 +696,8 @@ class Component extends DCLogic {
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
     if (this.wetWords) this.wetWords.forEach(w => w.destroy());
+    clearTimeout(this.tapT);
+    window.removeEventListener('touchend', this.wake);
     cancelAnimationFrame(this.railRAF);
     if (this.clip) this.clip.pause();
     window.removeEventListener('resize', this.resize);
@@ -957,6 +962,8 @@ class Component extends DCLogic {
     v.crossOrigin = 'anonymous';
     v.muted = true;
     v.playsInline = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
     v.preload = 'auto';
     FLOWERS[n].src.forEach(s => { const e = document.createElement('source'); e.src = s[0]; e.type = s[1]; v.appendChild(e); });
     v.addEventListener('playing', () => { if (!this.rm) this.loadFlower((n + 1) % FLOWERS.length); }, { once: true });
@@ -988,7 +995,30 @@ class Component extends DCLogic {
     w.on = true;
     if (!this.flow) this.flowAt = [ev.clientX, ev.clientY];
   }
+  drift(now) {
+    if (!this.touch || this.rm) return;
+    const home = this.state.page === 'cover' && this.state.open < 0 && !document.hidden;
+    if (!home || now - this.tapped < 4000) { this.since = now; this.auto = false; return; }
+    const t = now - this.since;
+    if (!this.auto && t > 2600) {
+      const links = document.querySelectorAll('.ink-nav');
+      if (!links.length) return;
+      const el = links[this.turn++ % links.length], b = el.getBoundingClientRect();
+      this.setHot({ currentTarget: el, clientX: b.left + b.width * .3, clientY: b.top + b.height * .55 });
+      this.auto = true;
+    } else if (this.auto && t > 6400) {
+      this.setHot(null);
+      this.auto = false;
+      this.since = now;
+    }
+  }
+  /* iOS only starts video from a touch when it is saving power */
+  wake = () => {
+    const v = this.clip;
+    if (v && v.paused && !this.rm && this.flowerOn()) { v.playbackRate = .7; v.play().catch(() => {}); }
+  };
   bleed(now) {
+    this.drift(now);
     const dt = Math.min(.05, (now - (this.bledAt || now)) / 1000);
     this.bledAt = now;
     if (!this.agitTarget && !this.flow && !this.wetWords.size) return;
@@ -1060,6 +1090,14 @@ class Component extends DCLogic {
   /* ---------------- contact form ---------------- */
 
   nav = page => ev => { if (ev) ev.preventDefault(); this.goto(page); };
+  tapNav = page => ev => {
+    if (ev) ev.preventDefault();
+    if (!this.touch || this.rm) { this.goto(page); return; }
+    clearTimeout(this.tapT);
+    this.tapped = performance.now();
+    this.setHot(ev);
+    this.tapT = setTimeout(() => this.goto(page), 750);
+  };
   setField = key => ev => { const v = ev.target.value; this.setState(s => ({ form: { ...s.form, [key]: v } })); };
   submitForm = ev => {
     if (ev) ev.preventDefault();
@@ -1123,6 +1161,9 @@ class Component extends DCLogic {
       goDesign: this.nav('design'),
       goAbout: this.nav('about'),
       goContact: this.nav('contact'),
+      tapAbout: this.tapNav('about'),
+      tapDesign: this.tapNav('design'),
+      tapContact: this.tapNav('contact'),
       agitateOn: ev => this.setHot(ev),
       agitateOff: () => this.setHot(null),
       projects: PROJECTS.map(p => ({
