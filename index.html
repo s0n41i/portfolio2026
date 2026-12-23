@@ -256,8 +256,8 @@ const clipOf = (dir, file, q) => [[COMMONS + dir + file + '/' + file + '.' + q +
    corner: the stem starts in the top-right corner and the flower grows down out of it.
    dark: filmed on black, so it is cut out by brightness instead of by warmth. */
 const FLOWERS = [
-  { clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
-  { clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
+  { frames: 'img/flower-1.bin', clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
+  { frames: 'img/flower-2.bin', clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
 ];
 const INK_SHADER = `precision highp float;
 uniform sampler2D v;
@@ -335,6 +335,41 @@ if (!document.getElementById('ink-defs')) {
   d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   d.innerHTML = '<svg width="0" height="0">' + inkFilter('ink-l', 5, 2.1, 6.2, 4.5, 13.1) + inkFilter('ink-wet', 10, 4, 4.4, 6, 13.1) + inkFilter('ink-s', 2.5, .9, 6.4, 2.4, 13.1) + '</svg>';
   document.body.appendChild(d);
+}
+
+/* A flower stored as still frames in one file, so no phone setting can refuse to play it.
+   It answers to the parts of the <video> interface that the loop uses. */
+class FrameClip extends EventTarget {
+  constructor(url) {
+    super();
+    Object.assign(this, { paused: true, playbackRate: 1, currentTime: 0, duration: 0, readyState: 0, seeking: false, error: null, currentSrc: url, shown: -1 });
+    fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
+      const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+      let at = 4 + n;
+      this.parts = h.sizes.map(len => new Blob([new Uint8Array(buf, (at += len) - len, len)], { type: 'image/jpeg' }));
+      this.fps = h.fps; this.videoWidth = h.w; this.videoHeight = h.h;
+      this.duration = h.sizes.length / h.fps;
+      this.dispatchEvent(new Event('loadedmetadata'));
+      this.tick(0);
+    }).catch(() => this.dispatchEvent(new Event('error')));
+  }
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+  remove() { this.parts = null; }
+  tick(dt) {
+    if (!this.parts) return;
+    if (!this.paused && this.readyState) {
+      this.currentTime = Math.min(this.duration, this.currentTime + dt * this.playbackRate);
+      this.dispatchEvent(new Event(this.currentTime < this.duration ? 'timeupdate' : 'ended'));
+    }
+    const i = Math.min(this.parts.length - 1, Math.floor(this.currentTime * this.fps));
+    if (this.busy || i === this.shown) return;
+    this.busy = true;
+    createImageBitmap(this.parts[i]).then(b => {
+      if (this.frame) this.frame.close();
+      this.frame = b; this.shown = i; this.readyState = 4;
+    }).catch(() => {}).then(() => { this.busy = false; });
+  }
 }
 
 const PAGES = ['cover', 'design', 'about', 'contact'];
@@ -829,8 +864,7 @@ class Component extends DCLogic {
     this.useFlower(0);
   }
 
-  loadFlower(n) {
-    if (this.clips[n]) return this.clips[n];
+  makeVideo(n) {
     const v = document.createElement('video');
     v.crossOrigin = 'anonymous';
     v.muted = true;
@@ -842,6 +876,13 @@ class Component extends DCLogic {
     v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
     document.body.appendChild(v);
     clipOf(...FLOWERS[n].clip, this.mob ? '480p' : '1080p').forEach(s => { const e = document.createElement('source'); e.src = s[0]; e.type = s[1]; v.appendChild(e); });
+    v.load();
+    return v;
+  }
+  loadFlower(n) {
+    if (this.clips[n]) return this.clips[n];
+    const v = this.mob && !this.noFrames ? new FrameClip(FLOWERS[n].frames) : this.makeVideo(n);
+    if (v.tick) v.addEventListener('error', () => { this.noFrames = true; this.clips[n] = null; if (this.fl === n) this.useFlower(n); });
     // fetch the next flower once this one is under way (on phones, only as it finishes)
     v.addEventListener('timeupdate', () => {
       if (!this.rm && (!this.mob || v.duration - v.currentTime < 4)) this.loadFlower((n + 1) % FLOWERS.length);
@@ -854,7 +895,6 @@ class Component extends DCLogic {
       this.useFlower(ready ? next : n);
     });
     if (this.rm) v.addEventListener('loadedmetadata', () => { v.currentTime = v.duration * .85; }, { once: true });
-    v.load();
     return (this.clips[n] = v);
   }
   useFlower(n) {
@@ -937,6 +977,7 @@ class Component extends DCLogic {
     if (location.search.includes('debug')) this.report(v);
     if (!g) return;
     const on = this.flowerOn();
+    if (v.tick) { v.tick(Math.min(.1, (now - (this.ticked || now)) / 1000)); this.ticked = now; }
     if (!this.rm) {
       if (on && v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(e => { this.playErr = e.name; }).then(() => { this.asked = false; }); }
       if (!on && !v.paused) v.pause();
@@ -963,7 +1004,7 @@ class Component extends DCLogic {
       oy = this.mob ? H * .07 + bh : H;
     }
     g.viewport(0, 0, W, H);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v.frame || v);
     g.uniform2f(this.u.res, W, H);
     g.uniform4f(this.u.box, ox, oy, bh * ar, bh);
     g.uniform1f(this.u.lift, this.mob && !f.corner ? 1 : 0);
