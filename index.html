@@ -256,8 +256,8 @@ const clipOf = (dir, file, q) => [[COMMONS + dir + file + '/' + file + '.' + q +
    corner: the stem starts in the top-right corner and the flower grows down out of it.
    dark: filmed on black, so it is cut out by brightness instead of by warmth. */
 const FLOWERS = [
-  { frames: 'img/flower-1.bin', clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
-  { frames: 'img/flower-2.bin', clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
+  { clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
+  { clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
 ];
 const INK_SHADER = `precision highp float;
 uniform sampler2D v;
@@ -606,6 +606,7 @@ class Component extends DCLogic {
     window.removeEventListener('touchstart', this.wake);
     window.removeEventListener('touchend', this.wake);
     (this.clips || []).forEach(v => v.remove());
+    (this.blobs || []).forEach(URL.revokeObjectURL);
     cancelAnimationFrame(this.railRAF);
     if (this.clip) this.clip.pause();
     window.removeEventListener('resize', this.resize);
@@ -861,6 +862,7 @@ class Component extends DCLogic {
     ['res', 'box', 'vpx', 'dpr', 'wet', 'amp', 'lift', 'rot', 'dark', 'ink', 'spill', 'ptr'].forEach(n => { this.u[n] = g.getUniformLocation(p, n); });
 
     this.clips = [];
+    this.blobs = [];
     this.useFlower(0);
   }
 
@@ -877,15 +879,30 @@ class Component extends DCLogic {
     document.body.appendChild(v);
     clipOf(...FLOWERS[n].clip, this.mob ? '480p' : '1080p').forEach(s => { const e = document.createElement('source'); e.src = s[0]; e.type = s[1]; v.appendChild(e); });
     v.load();
+    if (this.scrub) this.fetchClip(v, n);
     return v;
+  }
+  /* When a phone refuses to play video (Low Power Mode), step through it by hand instead.
+     The file is fetched whole first, because such phones do not preload video either. */
+  fetchClip(v, n) {
+    if (v.whole) return;
+    v.whole = true;
+    const src = v.currentSrc || clipOf(...FLOWERS[n].clip, '480p').filter(s => v.canPlayType(s[1])).map(s => s[0])[0];
+    if (src) fetch(src).then(r => r.blob()).then(b => { v.src = this.blobs[n] = URL.createObjectURL(b); }).catch(() => { v.whole = false; });
+  }
+  stepClip(v, now) {
+    const dt = Math.min(.25, (now - (this.stepped || now)) / 1000);
+    this.stepped = now;
+    if (v.currentTime >= v.duration - .05) v.dispatchEvent(new Event('ended'));
+    else v.currentTime = Math.min(v.duration, v.currentTime + Math.max(.01, dt * .7));
   }
   loadFlower(n) {
     if (this.clips[n]) return this.clips[n];
-    const v = this.mob && !this.noFrames ? new FrameClip(FLOWERS[n].frames) : this.makeVideo(n);
+    const v = this.mob && FLOWERS[n].frames && !this.noFrames ? new FrameClip(FLOWERS[n].frames) : this.makeVideo(n);
     if (v.tick) v.addEventListener('error', () => { this.noFrames = true; this.clips[n] = null; if (this.fl === n) this.useFlower(n); });
     // fetch the next flower once this one is under way (on phones, only as it finishes)
     v.addEventListener('timeupdate', () => {
-      if (!this.rm && (!this.mob || v.duration - v.currentTime < 4)) this.loadFlower((n + 1) % FLOWERS.length);
+      if ((!this.mob || v.duration - v.currentTime < 4)) this.loadFlower((n + 1) % FLOWERS.length);
     });
     v.addEventListener('ended', () => {
       // hand over to the next flower; if it could not load, this one plays again
@@ -894,7 +911,6 @@ class Component extends DCLogic {
       this.clips[ready ? next : n].currentTime = 0;
       this.useFlower(ready ? next : n);
     });
-    if (this.rm) v.addEventListener('loadedmetadata', () => { v.currentTime = v.duration * .85; }, { once: true });
     return (this.clips[n] = v);
   }
   useFlower(n) {
@@ -920,7 +936,7 @@ class Component extends DCLogic {
     if (!this.flow) this.flowAt = [ev.clientX, ev.clientY];
   }
   drift(now) {
-    if (!this.touch || this.rm) return;
+    if (!this.touch) return;
     const home = this.state.page === 'cover' && this.state.open < 0 && !document.hidden;
     if (!home || now - this.tapped < 4000) { this.since = now; this.auto = false; return; }
     const t = now - this.since;
@@ -939,7 +955,7 @@ class Component extends DCLogic {
   /* iOS only starts video from a touch when it is saving power */
   wake = () => {
     const v = this.clip;
-    if (v && v.paused && !this.rm && this.flowerOn()) { v.playbackRate = .7; v.play().catch(() => {}); }
+    if (v && v.paused && this.flowerOn()) { v.playbackRate = .7; v.play().then(() => { this.scrub = false; }).catch(() => {}); }
   };
   bleed(now) {
     this.drift(now);
@@ -948,7 +964,7 @@ class Component extends DCLogic {
     const dt = Math.min(.05, (now - (this.bledAt || now)) / 1000);
     this.bledAt = now;
     if (!this.agitTarget && !this.flow && !this.wetWords.size) return;
-    const step = (p, on, up) => this.rm ? (on ? 1 : 0) : Math.max(0, Math.min(1, p + (on ? dt / up : -dt / .7)));
+    const step = (p, on, up) => Math.max(0, Math.min(1, p + (on ? dt / up : -dt / .7)));
     this.flow = step(this.flow, this.agitTarget, 2.2);
     this.wetWords.forEach(w => {
       const p = step(w.p, w.on, 1.6);
@@ -967,7 +983,7 @@ class Component extends DCLogic {
     const el = this.box || (this.box = document.body.appendChild(document.createElement('pre')));
     el.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99;margin:0;font:11px monospace;background:#fff;color:#000;border:1px solid #000;padding:6px';
     el.textContent = !v ? 'no webgl' : ['time ' + v.currentTime.toFixed(1), 'paused ' + v.paused, 'ready ' + v.readyState,
-      'error ' + (v.error ? v.error.code : 'none'), 'play ' + (this.playErr || 'ok'), 'frames ' + (this.drawn || 0),
+      'error ' + (v.error ? v.error.code : 'none'), 'play ' + (this.playErr || 'ok') + (this.scrub ? ', stepping' : ''), 'frames ' + (this.drawn || 0),
       'reduce motion ' + this.rm, (v.currentSrc || 'no source').split('.').slice(-3).join('.')].join('\n');
   }
   loop = now => {
@@ -978,9 +994,16 @@ class Component extends DCLogic {
     if (!g) return;
     const on = this.flowerOn();
     if (v.tick) { v.tick(Math.min(.1, (now - (this.ticked || now)) / 1000)); this.ticked = now; }
-    if (!this.rm) {
-      if (on && v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(e => { this.playErr = e.name; }).then(() => { this.asked = false; }); }
-      if (!on && !v.paused) v.pause();
+    if (on && !this.scrub) {
+      if (v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(e => { this.playErr = e.name; if (e.name === 'NotAllowedError') this.scrub = true; }).then(() => { this.asked = false; }); }
+      // said it was playing but the picture has not moved for two seconds
+      if (v.currentTime !== this.seenAt || v.readyState < 2) { this.seenAt = v.currentTime; this.movedAt = now; }
+      else if (now - this.movedAt > 2000) { this.scrub = true; v.pause(); }
+    }
+    if (!on) { this.movedAt = now; if (!v.paused) v.pause(); }
+    if (on && this.scrub && !v.tick) {
+      this.fetchClip(v, this.fl);
+      if (v.readyState === 1 && !v.seeking) this.stepClip(v, now);
     }
     if (!on || v.readyState < 2 || v.seeking || now - (this.last || 0) < (this.mob ? 48 : 30)) return;
     this.last = now;
@@ -988,14 +1011,14 @@ class Component extends DCLogic {
     const ar = v.videoWidth / v.videoHeight;
     const t = v.currentTime, left = v.duration - t;
     const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    const wet = this.rm ? 1 : Math.min(ease(t / 1.1), ease(left / 1.0));
+    const wet = Math.min(ease(t / 1.1), ease(left / 1.0));
     this.agitation += ((this.agitTarget || (now / 1000 - (this.touchAt || -9) < .5 ? .6 : 0)) - this.agitation) * .09;
     const f = FLOWERS[this.fl], cover = this.state.page === 'cover';
     let bh, ox, oy, rot = 0;
     if (f.corner) {
       rot = this.mob ? -2.45 : -2.28;
       bh = this.mob ? Math.min(H * .56, W * 1.25) : Math.min(H * (cover ? .98 : .86), W * .72);
-      const out = this.rm ? 0 : bh * .3 * (1 - ease(t / 2.6));      // slides in from beyond the corner
+      const out = bh * .3 * (1 - ease(t / 2.6));      // slides in from beyond the corner
       ox = W - Math.sin(rot) * out;
       oy = Math.cos(rot) * out;
     } else {
@@ -1015,10 +1038,11 @@ class Component extends DCLogic {
     g.uniform2f(this.u.vpx, v.videoWidth, v.videoHeight);
     g.uniform1f(this.u.dpr, d);
     g.uniform1f(this.u.wet, wet);
-    g.uniform1f(this.u.amp, this.rm ? 0 : this.agitation);
+    g.uniform1f(this.u.amp, this.agitation);
     g.uniform2f(this.u.ptr, this.pointer.x * d, this.pointer.y * d);
     g.drawArrays(g.TRIANGLES, 0, 3);
     this.drawn = (this.drawn || 0) + 1;
+    if (this.scrub && !v.tick && v.paused) this.stepClip(v, now);
   };
 
 
@@ -1033,7 +1057,7 @@ class Component extends DCLogic {
   nav = page => ev => { if (ev) ev.preventDefault(); this.goto(page); };
   tapNav = page => ev => {
     if (ev) ev.preventDefault();
-    if (!this.touch || this.rm) { this.goto(page); return; }
+    if (!this.touch) { this.goto(page); return; }
     clearTimeout(this.tapT);
     this.tapped = performance.now();
     this.setHot(ev);
