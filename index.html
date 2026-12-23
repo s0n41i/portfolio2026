@@ -551,6 +551,7 @@ class Component extends DCLogic {
     this.since = performance.now();
     this.tapped = -1e9;
     this.turn = 0;
+    window.addEventListener('touchstart', this.wake, { passive: true });
     window.addEventListener('touchend', this.wake, { passive: true });
     this.setupFlower();
     this.resize();
@@ -567,7 +568,9 @@ class Component extends DCLogic {
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.tapT);
+    window.removeEventListener('touchstart', this.wake);
     window.removeEventListener('touchend', this.wake);
+    (this.clips || []).forEach(v => v.remove());
     cancelAnimationFrame(this.railRAF);
     if (this.clip) this.clip.pause();
     window.removeEventListener('resize', this.resize);
@@ -835,6 +838,9 @@ class Component extends DCLogic {
     v.setAttribute('muted', '');
     v.setAttribute('playsinline', '');
     v.preload = 'auto';
+    // iPhones can stall a video that is not on the page, so keep it there, too small to see
+    v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+    document.body.appendChild(v);
     clipOf(...FLOWERS[n].clip, this.mob ? '480p' : '1080p').forEach(s => { const e = document.createElement('source'); e.src = s[0]; e.type = s[1]; v.appendChild(e); });
     // fetch the next flower once this one is under way (on phones, only as it finishes)
     v.addEventListener('timeupdate', () => {
@@ -916,14 +922,23 @@ class Component extends DCLogic {
   }
   flowerOn() { return this.state.open < 0 && (this.state.page === 'cover' || (this.state.page === 'contact' && !this.mob)); }
 
+  // add ?debug to the address to read the video's state on a phone
+  report(v) {
+    const el = this.box || (this.box = document.body.appendChild(document.createElement('pre')));
+    el.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99;margin:0;font:11px monospace;background:#fff;color:#000;border:1px solid #000;padding:6px';
+    el.textContent = !v ? 'no webgl' : ['time ' + v.currentTime.toFixed(1), 'paused ' + v.paused, 'ready ' + v.readyState,
+      'error ' + (v.error ? v.error.code : 'none'), 'play ' + (this.playErr || 'ok'), 'frames ' + (this.drawn || 0),
+      'reduce motion ' + this.rm, (v.currentSrc || 'no source').split('.').slice(-3).join('.')].join('\n');
+  }
   loop = now => {
     this.raf = requestAnimationFrame(this.loop);
     this.bleed(now);
     const g = this.gl, v = this.clip;
+    if (location.search.includes('debug')) this.report(v);
     if (!g) return;
     const on = this.flowerOn();
     if (!this.rm) {
-      if (on && v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(() => {}).then(() => { this.asked = false; }); }
+      if (on && v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(e => { this.playErr = e.name; }).then(() => { this.asked = false; }); }
       if (!on && !v.paused) v.pause();
     }
     if (!on || v.readyState < 2 || v.seeking || now - (this.last || 0) < (this.mob ? 48 : 30)) return;
@@ -962,6 +977,7 @@ class Component extends DCLogic {
     g.uniform1f(this.u.amp, this.rm ? 0 : this.agitation);
     g.uniform2f(this.u.ptr, this.pointer.x * d, this.pointer.y * d);
     g.drawArrays(g.TRIANGLES, 0, 3);
+    this.drawn = (this.drawn || 0) + 1;
   };
 
 
