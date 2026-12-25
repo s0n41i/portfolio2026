@@ -1,25 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico?v=2">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
-  <script src="./support.js"></script>
+  <!-- seo:head (written by scripts/build-pages.mjs) -->
+  <title>Sonali Patel | Designer in robotics, wearables and healthcare</title>
+  <meta name="description" content="Portfolio of Sonali Patel, a Canadian designer working in robotics, wearables and healthcare, studying at the Royal College of Art and Imperial College.">
+  <link rel="canonical" href="https://www.sonali.ca/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sonali Patel">
+  <meta property="og:title" content="Sonali Patel | Designer in robotics, wearables and healthcare">
+  <meta property="og:description" content="Portfolio of Sonali Patel, a Canadian designer working in robotics, wearables and healthcare, studying at the Royal College of Art and Imperial College.">
+  <meta property="og:url" content="https://www.sonali.ca/">
+  <meta property="og:image" content="https://www.sonali.ca/og/home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sonali Patel">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.sonali.ca/#website","url":"https://www.sonali.ca/","name":"Sonali Patel","inLanguage":"en","publisher":{"@id":"https://www.sonali.ca/#sonali"}},{"@type":"Person","@id":"https://www.sonali.ca/#sonali","name":"Sonali Patel","url":"https://www.sonali.ca/","jobTitle":"Designer","description":"Sonali Patel is a Canadian designer bridging speculative design, healthcare and robotics. She studies Innovation Design Engineering at the RCA and Imperial College.","image":"https://www.sonali.ca/img/sonali-patel.webp","nationality":{"@type":"Country","name":"Canada"},"affiliation":[{"@type":"CollegeOrUniversity","name":"Royal College of Art","url":"https://www.rca.ac.uk/"},{"@type":"CollegeOrUniversity","name":"Imperial College London","url":"https://www.imperial.ac.uk/"}],"knowsAbout":["Speculative design","Robotics","Healthcare design","Wearable technology","UX design","Packaging design"],"sameAs":["https://www.linkedin.com/in/per-sonali/","https://personali.co/"]}]}</script>
+  <!-- /seo:head -->
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+  <style>
+    /* the plain page, for crawlers and for anyone without scripts; the app replaces it */
+    .js .plain { display: none; }
+    .plain { max-width: 640px; padding: 24px 28px; font: 450 15px/1.5 'Inter Tight', Helvetica, Arial, sans-serif; }
+    .plain img { display: block; width: 100%; height: auto; }
+    .plain figure { margin: 24px 0; }
+  </style>
+  <script>
+    document.documentElement.classList.add('js');
+    // if the app never starts, show the plain page instead of a blank one
+    setTimeout(function () { if (!window.__appUp) document.documentElement.classList.remove('js'); }, 8000);
+  </script>
+  <script src="/support.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 
 <body>
+  <!-- seo:body (written by scripts/build-pages.mjs) -->
+  <main class="plain">
+    <nav><a href="/">Sonali Patel</a> / <a href="/about">about</a> / <a href="/design">design</a> / <a href="/contact">contact</a></nav>
+    <h1>Sonali Patel</h1>
+    <p>Sonali Patel is a Canadian designer whose work bridges speculative design, healthcare, robotics, and the evolving relationship between humans, technology, and connection. She approaches design as a means of solving problems and shaping possibilities, focusing on how things can develop in conscious and meaningful ways.</p>
+    <h2>Design projects</h2>
+    <ul>
+      <li><a href="/design/sunny">sunny</a> (robotics, 2026). Sunny is a soft social robot co-designed with dementia caregivers. It is heated, breathes and has a heartbeat, to calm agitated patients and keep them company.</li>
+      <li><a href="/design/eve">eve</a> (wearables, 2026). eve is a concept for a woven band and thumb ring that read your muscles as you work, so skilled hands can teach robots granular tasks like sewing.</li>
+      <li><a href="/design/silixon">siliXon</a> (UI design, 2026). UX strategy and interface architecture for siliXon, a hardware creation tool bridging conversational prompts and vector PCB layouts. Designed by Sonali Patel.</li>
+      <li><a href="/design/ar-visor">AR visor</a> (wearables, 2026). A concept AR visor that talks to the people around you: a dot-matrix display on the arm, bone conduction pads that leave ears open, and a knit lining.</li>
+      <li><a href="/design/revivele">revivele</a> (packaging, 2023). Visual identity, packaging and e-commerce design for Revivele, a women’s health and wellness brand. Directed by Sonali Patel.</li>
+      <li><a href="/design/omnihealth">Omnihealth</a> (speculative, 2025). Omnihealth is a speculative project about commodified home care: a domestic pod for diagnostics, monitoring and treatment that questions subscription healthcare.</li>
+    </ul>
+  </main>
+  <!-- /seo:body -->
+  <template id="app">
   <x-dc>
     <helmet>
-      <link rel="icon" type="image/x-icon" href="./favicon.ico?v=2" />
-      <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png?v=2" />
-      <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
       <style>
-        @font-face { font-family: 'Inter Tight'; src: url(./fonts/inter-tight-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
-        @font-face { font-family: 'Geist Mono'; src: url(./fonts/geist-mono-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'Inter Tight'; src: url(/fonts/inter-tight-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+        @font-face { font-family: 'Geist Mono'; src: url(/fonts/geist-mono-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 
         html, body { margin: 0; padding: 0; background: #fff; }
         body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
@@ -55,6 +98,7 @@
         .om-rail::-webkit-scrollbar, .om-panel::-webkit-scrollbar { display: none; }
         .om-rail { scroll-behavior: auto; -webkit-overflow-scrolling: touch; }
         .om-card { outline: none; }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         .om-card:focus-visible { outline: 1.5px solid #000; outline-offset: 10px; }
         .om-img { filter: grayscale(1) contrast(1.12); transition: filter .7s ease; }
         .om-card[data-near] .om-img { filter: none; }
@@ -81,7 +125,7 @@
         @keyframes om-fade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes om-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
       </style>
-      <script src="./image-slot.js"></script>
+      <script src="/image-slot.js"></script>
     </helmet>
 
     <div class="om-root">
@@ -92,11 +136,11 @@
       <div class="om-page" style="opacity: {{ pageOp }}; transition: opacity .3s cubic-bezier(.4,0,.2,1); mix-blend-mode: {{ pageBlend }};">
       <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
         <div class="om-cover" style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
-          <div>Sonali Patel</div>
+          <h1 style="margin: 0; font: inherit;">Sonali Patel</h1>
           <nav aria-label="main" style="display: flex; flex-direction: column; align-items: flex-start; gap: .04em; font-size: {{ navSize }}; margin-left: -.05em;">
-            <a class="ink ink-nav" href="#about" onClick="{{ tapAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
-            <a class="ink ink-nav" href="#design" onClick="{{ tapDesign }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">design</a>
-            <a class="ink ink-nav" href="#contact" onClick="{{ tapContact }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">social</a>
+            <a class="ink ink-nav" href="/about" onClick="{{ tapAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
+            <a class="ink ink-nav" href="/design" onClick="{{ tapDesign }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">design</a>
+            <a class="ink ink-nav" href="/contact" onClick="{{ tapContact }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">social</a>
           </nav>
         </div>
       </sc-if>
@@ -104,21 +148,22 @@
       <sc-if value="{{ isDesign }}">
         <div style="position: absolute; inset: 0; display: flex; flex-direction: column; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; padding: {{ edge }};">
-            <a class="om-link" href="./" onClick="{{ goCover }}">← Home</a>
+            <a class="om-link" href="/" onClick="{{ goCover }}">← Home</a>
             <span class="mono" ref="{{ countRef }}">01 / {{ projTotal }}</span>
           </div>
 
+          <sc-if value="{{ isIndex }}"><h1 class="sr">Design projects by Sonali Patel</h1></sc-if>
           <div class="om-rail" ref="{{ railRef }}"
             style="flex: 1; min-height: 0; display: flex; flex-direction: {{ railDir }}; align-items: center; gap: {{ railGap }}; overflow-x: {{ railOX }}; overflow-y: {{ railOY }}; padding: {{ railPad }}; scroll-snap-type: {{ railSnap }}; scrollbar-width: none;">
             <sc-for list="{{ projects }}" as="p">
-              <div class="om-card" data-card="{{ p.i }}" tabindex="0" role="button" aria-label="{{ p.label }}" onClick="{{ p.open }}"
+              <a class="om-card" href="{{ p.href }}" draggable="false" data-card="{{ p.i }}" aria-label="{{ p.label }}" onClick="{{ p.open }}"
                 style="flex: 0 0 auto; width: {{ cardW }}; height: {{ cardH }}; display: flex; flex-direction: column; gap: 10px; cursor: pointer; scroll-snap-align: center;">
                 <div data-media="{{ p.i }}" style="position: relative; flex: 1; overflow: hidden; background: {{ p.mbg }};">
                   <img class="om-img" sc-camel-src="{{ p.cover }}" alt="{{ p.alt }}"
                     style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: {{ p.fit }}; object-position: {{ p.pos }};" />
                 </div>
                 <span>{{ p.title }}</span>
-              </div>
+              </a>
             </sc-for>
           </div>
 
@@ -133,7 +178,7 @@
 
       <sc-if value="{{ isContact }}">
         <div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ edge }}; display: flex; flex-direction: column; overflow-y: auto; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
-          <div><a class="om-link" href="./" onClick="{{ goCover }}">← Home</a></div>
+          <div><a class="om-link" href="/" onClick="{{ goCover }}">← Home</a></div>
           <div style="margin-top: auto; padding-top: 48px; width: min(100%, 420px); background: #fff;">
             <sc-if value="{{ formSent }}">
               <div style="display: flex; flex-direction: column; gap: 18px;">
@@ -160,7 +205,7 @@
 
       <sc-if value="{{ isAbout }}">
         <div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ edge }}; display: flex; flex-direction: column; gap: 40px; overflow-y: auto; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
-          <div><a class="om-link" href="./" onClick="{{ goCover }}">← Home</a></div>
+          <div><a class="om-link" href="/" onClick="{{ goCover }}">← Home</a></div>
           <div style="margin-top: auto; display: grid; grid-template-columns: {{ aboutCols }}; gap: 40px clamp(32px, 6vw, 96px); align-items: end;">
             <div style="position: relative; width: {{ portraitW }}; aspect-ratio: 4 / 5; background: #f2f2f2; filter: grayscale(1) contrast(1.12);">
               <image-slot id="about-portrait" shape="rect" placeholder="a photo of sonali"></image-slot>
@@ -224,7 +269,7 @@
                 </sc-for>
               </div>
 
-              <a href="#design" onClick="{{ nextProject }}" class="om-row" style="margin-top: clamp(64px, 12vh, 128px);">
+              <a href="{{ nxt.href }}" onClick="{{ nextProject }}" class="om-row" style="margin-top: clamp(64px, 12vh, 128px);">
                 <span class="mono">Next</span><span class="ink-s" style="font-size: 44px;">{{ nxt.title }}</span>
               </a>
             </div>
@@ -245,6 +290,8 @@
     </div>
 
   </x-dc>
+  </template>
+  <script>(function (t) { t.replaceWith(t.content); })(document.getElementById('app'));</script>
   <script type="text/x-dc" data-dc-script
     data-props="{}">
 const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/';
@@ -336,20 +383,32 @@ if (!document.getElementById('ink-defs')) {
 
 const PAGES = ['cover', 'design', 'about', 'contact'];
 
-const IMG = s => 'img/' + s + '.webp';
-const FULL = s => 'img/' + s + '-full.webp';
+const IMG = s => '/img/' + s + '.webp';
+const FULL = s => '/img/' + s + '-full.webp';
+/* title and description of every page: used in the browser tab, and by scripts/build-pages.mjs
+   for search results, link previews and the sitemap. Run `npm run build` after editing. */
+const META = {
+  cover: { seo: 'Sonali Patel | Designer in robotics, wearables and healthcare', desc: 'Portfolio of Sonali Patel, a Canadian designer working in robotics, wearables and healthcare, studying at the Royal College of Art and Imperial College.' },
+  about: { seo: 'About Sonali Patel | Designer at the RCA and Imperial College', desc: 'Sonali Patel is a Canadian designer bridging speculative design, healthcare and robotics. She studies Innovation Design Engineering at the RCA and Imperial College.' },
+  design: { seo: 'Design projects | Sonali Patel', desc: 'Design projects by Sonali Patel: a soft robot for dementia care, wearables that teach robots, an AR visor, PCB design software, packaging and speculative healthcare.' },
+  contact: { seo: 'Contact Sonali Patel, designer', desc: 'Say hello to Sonali Patel, a designer working in robotics, wearables and healthcare. Send a message or find her on LinkedIn.' }
+};
 const PROJECTS = [
   {
+    seo: 'Sunny, a soft social robot for dementia care | Sonali Patel',
+    desc: 'Sunny is a soft social robot co-designed with dementia caregivers. It is heated, breathes and has a heartbeat, to calm agitated patients and keep them company.',
     key: 'sunny', title: 'sunny', tag: 'robotics', year: '2026',
-    cover: 'generated-image-ms76nfky83jyjmk4t222spbdvd863c6y', alt: 'Sunny, a soft social robot', pos: '50% 40%',
+    cover: 'sunny-soft-social-robot', alt: 'Sunny, a soft social robot, standing and waving', pos: '50% 40%',
     text: 'Co-designed alongside dementia caregivers, Sunny is a soft social robot created to comfort patients experiencing high levels of agitation. Sunny is heated, has a heartbeat, and breathes, to not only calm patients, but provide them with companionship.',
     gallery: [
-      ['sunny-with-old-woman', 'Sunny held by a caregiver'],
-      ['patel-sonali-bodyimage-1', 'Sunny lying across a stool'],
-      ['sunny-beige', 'Sunny seated']
+      ['sunny-held', 'Sunny held in an older person\u2019s arms'],
+      ['sunny-on-stool', 'Sunny lying across a stool'],
+      ['sunny-seated', 'Sunny seated']
     ]
   },
   {
+    seo: 'eve, a wearable for teaching robots to craft | Sonali Patel',
+    desc: 'eve is a concept for a woven band and thumb ring that read your muscles as you work, so skilled hands can teach robots granular tasks like sewing.',
     key: 'eve', title: 'eve', tag: 'wearables', year: '2026', mbg: '#A3A892',
     cover: 'eve-cover', alt: 'Three eve bands in cream, blue and olive linked together, with their thumb rings floating around them', pos: '50% 50%',
     text: 'If someone\u2019s hands are going to teach a robot to sew, what do they wear while they do it? For a team project at Imperial College London and the Royal College of Art, we looked at robot learning for granular tasks, especially craft. Most of the existing tech looks like lab equipment, so we wanted to create something much more playful and conducive to craft. eve is a concept for a woven band and a thumb ring, with soft silicone on the inside where the sensors sit and read your muscles as you work. We kept everything off the fingertips, because you need to feel the thread.',
@@ -362,20 +421,24 @@ const PROJECTS = [
     ]
   },
   {
+    seo: 'siliXon, UX design for a PCB editor | Sonali Patel',
+    desc: 'UX strategy and interface architecture for siliXon, a hardware creation tool bridging conversational prompts and vector PCB layouts. Designed by Sonali Patel.',
     key: 'silixon', title: 'siliXon', tag: 'UI design', year: '2026',
-    cover: 'editor-mockup', alt: 'siliXon PCB editor on a laptop', pos: '50% 50%',
+    cover: 'silixon-pcb-editor', alt: 'siliXon PCB editor on a laptop', pos: '50% 50%',
     text: 'At siliXon, I led the UX strategy and interface architecture to translate complex software into an intuitive tool for hardware creation — bridging conversational prompts and vector PCB layouts for everyone from novices to veteran engineers.',
     gallery: [
-      ['homepage-mockup', 'siliXon projects dashboard on a laptop'],
-      ['screenshot-2026-08-04-at-12-11-46', 'siliXon PCB editor with component list'],
-      ['shot-properties', 'siliXon properties panel detail']
+      ['silixon-dashboard', 'siliXon projects dashboard on a laptop'],
+      ['silixon-component-list', 'siliXon PCB editor with component list'],
+      ['silixon-properties-panel', 'siliXon properties panel detail']
     ]
   },
   {
+    seo: 'AR visor concept with an outward display | Sonali Patel',
+    desc: 'A concept AR visor that talks to the people around you: a dot-matrix display on the arm, bone conduction pads that leave ears open, and a knit lining.',
     key: 'ar-visor', title: 'AR visor', tag: 'wearables', year: '2026', mbg: '#000000', fit: 'contain',
     cover: 'ar-visor-portrait', alt: 'Render of the AR visor from the side, its display reading HELLO with a smiley face', pos: '50% 50%',
     text: 'A concept for an AR visor that talks to the people around you, not just the person wearing it. A small dot-matrix display on the arm says hello, winks and turns into a sound wave when audio plays. The arms curve down behind the ears into bone conduction pads, so your ears stay open, and a knit lining sits between the frame and your head.',
-    film: 'img/ar-visor-film.mp4', filmPoster: IMG('ar-visor-hero'), filmAlt: 'Film of the AR visor: rim-lit close-ups, the display animating, then an exploded view',
+    film: '/img/ar-visor-film.mp4', filmPoster: IMG('ar-visor-hero'), filmAlt: 'Film of the AR visor: rim-lit close-ups, the display animating, then an exploded view',
     gallery: [
       ['ar-visor-exploded', 'Exploded view of the AR visor showing the lens, frame, circuit boards, batteries and display'],
       ['ar-visor-pad', 'Bone conduction pad and knit lining at the end of the arm'],
@@ -386,25 +449,29 @@ const PROJECTS = [
     ]
   },
   {
+    seo: 'Revivele, women\u2019s wellness brand and packaging | Sonali Patel',
+    desc: 'Visual identity, packaging and e-commerce design for Revivele, a women\u2019s health and wellness brand. Directed by Sonali Patel.',
     key: 'revivele', title: 'revivele', tag: 'packaging', year: '2023',
-    cover: 'exhalebanner', alt: 'Revivele exhale jar styled with flowers', pos: '60% 50%',
+    cover: 'revivele-exhale-flowers', alt: 'Revivele exhale jar styled with flowers', pos: '60% 50%',
     text: 'Directed the visual identity and digital presence for Revivele, a women’s health and wellness brand. Working alongside the marketing team, I led the end-to-end design of the e-commerce platform while translating the brand’s mission into physical packaging and digital campaign graphics.',
     gallery: [
-      ['dsc01580-1-1', 'Revivele jars and pouch with cotton'],
-      ['exhaleupright', 'Revivele exhale jar'],
-      ['82brilliantimages-copy-2', 'Full Revivele product lineup'],
-      ['revivele-3', 'Revivele e-commerce website design']
+      ['revivele-jars-and-pouch', 'Revivele jars and pouch with cotton'],
+      ['revivele-exhale-jar', 'Revivele exhale jar'],
+      ['revivele-product-lineup', 'Full Revivele product lineup'],
+      ['revivele-website', 'Revivele e-commerce website design']
     ]
   },
   {
+    seo: 'Omnihealth, speculative home healthcare | Sonali Patel',
+    desc: 'Omnihealth is a speculative project about commodified home care: a domestic pod for diagnostics, monitoring and treatment that questions subscription healthcare.',
     key: 'omnihealth', title: 'Omnihealth', tag: 'speculative', year: '2025',
-    cover: 'generated-image-ms72cg9n21sp57xrt0m294kdn1878mrh', alt: 'Omnihealth device and sensor puck styled on a shelf', pos: '50% 50%',
+    cover: 'omnihealth-device-on-shelf', alt: 'Omnihealth device and sensor puck styled on a shelf', pos: '50% 50%',
     text: 'A speculative project exploring hyper-commodified, home-based care. As clinical medicine shifts from public institutions into private spaces, health becomes consumer wellness. Centered on a domestic pod integrating diagnostics, monitoring, and passive treatment, Omnihealth critically examines subscription-driven, privatized care ecosystems.',
     gallery: [
-      ['screenshot-2025-04-09-at-1-25-46-pm', 'Hand holding the Omnihealth puck'],
-      ['screenshot-2025-04-09-at-3-05-12-pm', 'Omnihealth pod integrated into a domestic living room'],
-      ['screenshot-2025-04-11-at-8-14-43-pm', 'Hand holding the glowing Omnihealth diagnostic puck'],
-      ['screenshot-2025-04-11-at-8-15-00-pm', 'Omnihealth device and diagnostic puck on a counter']
+      ['omnihealth-puck-in-hand', 'Hand holding the Omnihealth puck'],
+      ['omnihealth-pod-living-room', 'Omnihealth pod integrated into a domestic living room'],
+      ['omnihealth-puck-glowing', 'Hand holding the glowing Omnihealth diagnostic puck'],
+      ['omnihealth-device-and-puck', 'Omnihealth device and diagnostic puck on a counter']
     ]
   }
 ].map((p, i) => ({
@@ -418,22 +485,26 @@ const isNarrow = () => window.innerWidth < 760;
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const EASE = 'cubic-bezier(.2,.75,.15,1)';
 
-function parseHash() {
-  const h = (location.hash || '').replace(/^#\/?/, '').toLowerCase();
-  const [pg, proj] = h.split('/');
+/* every page has its own address: /about, /design, /design/sunny. Old #design/sunny links still work. */
+function parsePath() {
+  const old = (location.hash || '').replace(/^#\/?/, '');
+  const [pg, proj] = (old || location.pathname.replace(/^\//, '')).toLowerCase().split('/');
   const page = pg === 'social' ? 'contact' : (PAGES.includes(pg) ? pg : 'cover');
   const pi = page === 'design' && proj ? PROJECTS.findIndex(p => p.key === proj) : -1;
   return { page: page, open: pi };
 }
-function hashFor(page, open) {
-  if (page === 'cover') return location.pathname + location.search;
-  return '#' + page + (page === 'design' && open >= 0 ? '/' + PROJECTS[open].key : '');
+function pathFor(page, open) {
+  if (page === 'cover') return '/';
+  return '/' + page + (page === 'design' && open >= 0 ? '/' + PROJECTS[open].key : '');
 }
+const setTitle = (page, open) => { document.title = (page === 'design' && open >= 0 ? PROJECTS[open] : META[page]).seo; };
+// ctrl/cmd-click and friends open a real tab
+const newTab = ev => !!ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey);
 const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 
 class Component extends DCLogic {
   state = (() => {
-    const h = parseHash();
+    const h = parsePath();
     return {
       page: h.page, open: h.open, heroVis: 'visible', pageOp: 1, zoom: null,
       form: { name: '', email: '', message: '' }, sent: false, sending: false, sendError: '', mob: isNarrow()
@@ -535,6 +606,11 @@ class Component extends DCLogic {
   /* ---------------- lifecycle ---------------- */
 
   componentDidMount() {
+    window.__appUp = true;
+    const plain = document.querySelector('.plain');
+    if (plain) plain.remove();
+    if (location.hash) history.replaceState(null, '', pathFor(this.state.page, this.state.open) + location.search);
+    setTitle(this.state.page, this.state.open);
     this.mob = this.state.mob;
     this.rm = reduceMotion();
     this.bindRail();
@@ -601,7 +677,8 @@ class Component extends DCLogic {
   /* ---------------- navigation + history ---------------- */
 
   onPop = () => {
-    const h = parseHash();
+    const h = parsePath();
+    setTitle(h.page, h.open);
     if (h.page !== this.state.page) this.goto(h.page, false);
     if (h.page === 'design') {
       if (h.open >= 0 && h.open !== this.state.open) this.state.open >= 0 ? this.switchProject(h.open, false) : this.openProject(h.open, false);
@@ -609,8 +686,9 @@ class Component extends DCLogic {
     }
   };
   push(page, open) {
-    const url = hashFor(page, open);
-    if (url !== location.pathname + location.search + location.hash) history.pushState(null, '', url);
+    const url = pathFor(page, open);
+    if (url !== location.pathname + location.hash) history.pushState(null, '', url);
+    setTitle(page, open);
   }
 
   goto(page, push) {
@@ -970,8 +1048,9 @@ class Component extends DCLogic {
   };
   /* ---------------- contact form ---------------- */
 
-  nav = page => ev => { if (ev) ev.preventDefault(); this.goto(page); };
+  nav = page => ev => { if (newTab(ev)) return; if (ev) ev.preventDefault(); this.goto(page); };
   tapNav = page => ev => {
+    if (newTab(ev)) return;
     if (ev) ev.preventDefault();
     if (!this.touch || this.rm) { this.goto(page); return; }
     clearTimeout(this.tapT);
@@ -1036,6 +1115,7 @@ class Component extends DCLogic {
       pageOp: this.state.pageOp,
       isCover: this.state.page === 'cover',
       isDesign: this.state.page === 'design',
+      isIndex: o < 0,
       isAbout: this.state.page === 'about',
       isContact: this.state.page === 'contact',
       goCover: this.nav('cover'),
@@ -1050,21 +1130,22 @@ class Component extends DCLogic {
       projects: PROJECTS.map(p => ({
         fit: p.fit, mbg: p.mbg, i: p.i, num: p.num, title: p.title, tag: p.tag, year: p.year, cover: p.coverSrc, alt: p.alt, pos: p.pos,
         label: p.title + ', ' + p.tag + ' ' + p.year + ', open project',
-        open: ev => { if (ev) ev.preventDefault(); this.openProject(p.i); }
+        href: pathFor('design', p.i),
+        open: ev => { if (newTab(ev)) return; if (ev) ev.preventDefault(); this.openProject(p.i); }
       })),
       prevCard: () => this.stepCard(-1),
       nextCard: () => this.stepCard(1),
       projTotal: String(PROJECTS.length).padStart(2, '0'),
       hasOpen: o >= 0,
       cur: { ...cur, gallery: cur.galleryV },
-      nxt: { title: nxt.title, cover: nxt.coverSrc },
+      nxt: { href: pathFor('design', nxt.i), title: nxt.title, cover: nxt.coverSrc },
       filmRef: this.setupFilm,
       heroVis: this.state.heroVis,
       panelCols: m ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)',
       heroPos: m ? 'relative' : 'sticky',
       heroH: m ? '60dvh' : '100dvh',
       closeProject: ev => { if (ev) ev.preventDefault(); this.closeProject(); },
-      nextProject: ev => { if (ev) ev.preventDefault(); this.switchProject(o + 1); },
+      nextProject: ev => { if (newTab(ev)) return; if (ev) ev.preventDefault(); this.switchProject(o + 1); },
       prevProject: ev => { if (ev) ev.preventDefault(); this.switchProject(o - 1); },
       hasZoom: !!z,
       zoomSrc: z ? z.list[z.i].src : '',

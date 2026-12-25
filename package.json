@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build": "node scripts/build-pages.mjs"
+  },
   "dependencies": {
     "@vercel/analytics": "^2.0.1"
   }
