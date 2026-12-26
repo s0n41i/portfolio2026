@@ -50,6 +50,13 @@
         .om-link { display: inline-block; background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; position: relative; }
         .om-link::before { content: ''; position: absolute; inset: -14px -10px; }
         .om-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: 100% 50%; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+        /* arrows are drawn, not typed: iOS and Android can swap the arrow characters for emoji */
+        .arr { display: inline-block; width: .8em; height: .8em; vertical-align: -.04em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M1 11 9.8 2.2M3.2 2.2h6.6v6.6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M1 11 9.8 2.2M3.2 2.2h6.6v6.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+        .arr-l, .arr-r { width: .95em; height: .95em; vertical-align: -.13em; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M11.8 6H.9M4.1 2.8.9 6l3.2 3.2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M11.8 6H.9M4.1 2.8.9 6l3.2 3.2'/%3E%3C/svg%3E") center / contain no-repeat; }
+        .arr-r { transform: scaleX(-1); }
+        .om-top { display: flex; justify-content: space-between; gap: 16px; }
+        .om-out { display: flex; gap: 1.5em; white-space: nowrap; }
+        @media (max-width: 350px) { .om-out .arr { display: none; } }
         a:focus-visible, button:focus-visible { outline: 1.5px solid currentColor; outline-offset: 6px; }
 
         .om-rail::-webkit-scrollbar, .om-panel::-webkit-scrollbar { display: none; }
@@ -92,7 +99,12 @@
       <div class="om-page" style="opacity: {{ pageOp }}; transition: opacity .3s cubic-bezier(.4,0,.2,1); mix-blend-mode: {{ pageBlend }};">
       <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
         <div class="om-cover" style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
-          <div>Sonali Patel</div>
+          <div class="om-top">
+            <div>Sonali Patel</div>
+            <div class="om-out">
+              <a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali <span class="arr" aria-hidden="true"></span></a>
+            </div>
+          </div>
           <nav aria-label="main" style="display: flex; flex-direction: column; align-items: flex-start; gap: .04em; font-size: {{ navSize }}; margin-left: -.05em;">
             <a class="ink ink-nav" href="#about" onClick="{{ tapAbout }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">about</a>
             <a class="ink ink-nav" href="#design" onClick="{{ tapDesign }}" onMouseEnter="{{ agitateOn }}" onMouseLeave="{{ agitateOff }}">design</a>
@@ -104,7 +116,7 @@
       <sc-if value="{{ isDesign }}">
         <div style="position: absolute; inset: 0; display: flex; flex-direction: column; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; padding: {{ edge }};">
-            <a class="om-link" href="./" onClick="{{ goCover }}">← Home</a>
+            <a class="om-link" href="./" onClick="{{ goCover }}"><span class="arr arr-l" aria-hidden="true"></span> Home</a>
             <span class="mono" ref="{{ countRef }}">01 / {{ projTotal }}</span>
           </div>
 
@@ -133,7 +145,7 @@
 
       <sc-if value="{{ isContact }}">
         <div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ edge }}; display: flex; flex-direction: column; overflow-y: auto; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
-          <div><a class="om-link" href="./" onClick="{{ goCover }}">← Home</a></div>
+          <div><a class="om-link" href="./" onClick="{{ goCover }}"><span class="arr arr-l" aria-hidden="true"></span> Home</a></div>
           <div style="margin-top: auto; padding-top: 48px; width: min(100%, 420px); background: #fff;">
             <sc-if value="{{ formSent }}">
               <div style="display: flex; flex-direction: column; gap: 18px;">
@@ -150,7 +162,7 @@
                   <input class="om-field" type="email" name="email" autocomplete="email" required="" value="{{ formEmail }}" onChange="{{ setEmail }}" /></label>
                 <label><span class="mono">Message</span>
                   <textarea class="om-field" name="message" required="" rows="3" value="{{ formMessage }}" onChange="{{ setMessage }}"></textarea></label>
-                <div><button type="submit" class="om-link">{{ sendBtnText }}</button></div>
+                <div><button type="submit" class="om-link">{{ sendBtnText }}<span class="arr arr-r" aria-hidden="true" style="display: {{ sendArrow }}; margin-left: .3em;"></span></button></div>
                 <sc-if value="{{ hasError }}"><div role="alert">{{ formError }}</div></sc-if>
               </form>
             </sc-if>
@@ -160,7 +172,7 @@
 
       <sc-if value="{{ isAbout }}">
         <div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ edge }}; display: flex; flex-direction: column; gap: 40px; overflow-y: auto; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
-          <div><a class="om-link" href="./" onClick="{{ goCover }}">← Home</a></div>
+          <div><a class="om-link" href="./" onClick="{{ goCover }}"><span class="arr arr-l" aria-hidden="true"></span> Home</a></div>
           <div style="margin-top: auto; display: grid; grid-template-columns: {{ aboutCols }}; gap: 40px clamp(32px, 6vw, 96px); align-items: end;">
             <div style="position: relative; width: {{ portraitW }}; aspect-ratio: 4 / 5; background: #f2f2f2; filter: grayscale(1) contrast(1.12);">
               <image-slot id="about-portrait" shape="rect" placeholder="a photo of sonali"></image-slot>
@@ -176,8 +188,8 @@
                 <span>Influenced by literature, conceptual art, her own travels, and the places she inhabits, Sonali&rsquo;s
                 designs embrace the beauty of complexity and the potential within uncharted territory. She is captivated
                 by the act of exploring chaos, letting herself be carried away by the untraditional.</span></div>
-              <div class="om-row"><span class="mono">See more</span><span><a class="om-link" href="https://www.linkedin.com/in/per-sonali/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></span></div>
-              <div class="om-row"><span class="mono">Writing</span><span><a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali, essays on robots ↗</a></span></div>
+              <div class="om-row"><span class="mono">See more</span><span><a class="om-link" href="https://www.linkedin.com/in/per-sonali/" target="_blank" rel="noopener noreferrer">LinkedIn <span class="arr" aria-hidden="true"></span></a></span></div>
+              <div class="om-row"><span class="mono">Writing</span><span><a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali, essays on robots <span class="arr" aria-hidden="true"></span></a></span></div>
             </div>
           </div>
         </div>
@@ -1071,11 +1083,12 @@ class Component extends DCLogic {
       zoomSrc: z ? z.list[z.i].src : '',
       zoomAlt: z ? z.list[z.i].alt : '',
       zoomCount: z ? String(z.i + 1).padStart(2, '0') + ' / ' + String(z.list.length).padStart(2, '0') : '',
-      zoomHint: m ? 'Tap to close' : '← → / Esc',
+      zoomHint: m ? 'Tap to close' : 'Arrow keys / Esc',
       closeZoom: () => this.setState({ zoom: null }),
       formSent: this.state.sent,
       formHidden: !this.state.sent,
-      sendBtnText: this.state.sending ? 'sending...' : 'send →',
+      sendBtnText: this.state.sending ? 'sending...' : 'send',
+      sendArrow: this.state.sending ? 'none' : 'inline-block',
       formError: this.state.sendError,
       hasError: !!this.state.sendError,
       formName: this.state.form.name,
