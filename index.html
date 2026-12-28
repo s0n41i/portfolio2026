@@ -347,6 +347,48 @@ if (!document.getElementById('ink-defs')) {
   document.body.appendChild(d);
 }
 
+/* older iPhones have no createImageBitmap, or refuse some files, so fall back to a plain image */
+const decodeStill = blob => (window.createImageBitmap ? createImageBitmap(blob) : Promise.reject()).catch(() => new Promise((ok, no) => {
+  const im = new Image(), u = URL.createObjectURL(blob);
+  im.onload = () => { URL.revokeObjectURL(u); ok(im); };
+  im.onerror = () => { URL.revokeObjectURL(u); no(); };
+  im.src = u;
+}));
+/* A flower stored as still frames in one file, so no phone setting can refuse to play it.
+   It answers to the parts of the <video> interface that the loop uses. */
+class FrameClip extends EventTarget {
+  constructor(url) {
+    super();
+    Object.assign(this, { paused: true, playbackRate: 1, currentTime: 0, duration: 0, readyState: 0, seeking: false, error: null, currentSrc: url, shown: -1 });
+    fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
+      const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+      let at = 4 + n;
+      this.parts = h.sizes.map(len => new Blob([new Uint8Array(buf, (at += len) - len, len)], { type: h.type }));
+      this.fps = h.fps; this.videoWidth = h.w; this.videoHeight = h.h;
+      this.duration = h.sizes.length / h.fps;
+      this.dispatchEvent(new Event('loadedmetadata'));
+      this.tick(0);
+    }).catch(() => this.dispatchEvent(new Event('error')));
+  }
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+  remove() { this.parts = null; }
+  tick(dt) {
+    if (!this.parts) return;
+    if (!this.paused && this.readyState) {
+      this.currentTime = Math.min(this.duration, this.currentTime + dt * this.playbackRate);
+      this.dispatchEvent(new Event(this.currentTime < this.duration ? 'timeupdate' : 'ended'));
+    }
+    const i = Math.min(this.parts.length - 1, Math.floor(this.currentTime * this.fps));
+    if (this.busy || i === this.shown) return;
+    this.busy = true;
+    decodeStill(this.parts[i]).then(b => {
+      if (this.frame && this.frame.close) this.frame.close();
+      this.frame = b; this.shown = i; this.readyState = 4;
+    }).catch(() => {}).then(() => { this.busy = false; });
+  }
+}
+
 const PAGES = ['cover', 'design', 'about', 'contact'];
 
 const IMG = s => 'img/' + s + '.webp';
@@ -561,6 +603,7 @@ class Component extends DCLogic {
     this.since = performance.now();
     this.tapped = -1e9;
     this.turn = 0;
+    window.addEventListener('touchstart', this.wake, { passive: true });
     window.addEventListener('touchend', this.wake, { passive: true });
     this.setupFlower();
     this.resize();
@@ -577,7 +620,10 @@ class Component extends DCLogic {
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.tapT);
+    window.removeEventListener('touchstart', this.wake);
     window.removeEventListener('touchend', this.wake);
+    (this.clips || []).forEach(v => v.remove());
+    (this.blobs || []).forEach(URL.revokeObjectURL);
     cancelAnimationFrame(this.railRAF);
     if (this.clip) this.clip.pause();
     window.removeEventListener('resize', this.resize);
@@ -811,6 +857,12 @@ class Component extends DCLogic {
     const c = this.farRef.current;
     const g = c && c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!g) return;
+    // Safari can drop the canvas while the tab is in the background; build it again when it comes back
+    if (!this.guarded) {
+      this.guarded = true;
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; });
+      c.addEventListener('webglcontextrestored', () => this.setupFlower());
+    }
     const p = g.createProgram();
     [[g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [g.FRAGMENT_SHADER, INK_SHADER]].forEach(s => {
       const sh = g.createShader(s[0]);
@@ -832,12 +884,13 @@ class Component extends DCLogic {
     this.u = {};
     ['res', 'box', 'vpx', 'dpr', 'wet', 'amp', 'lift', 'rot', 'dark', 'ink', 'spill', 'ptr'].forEach(n => { this.u[n] = g.getUniformLocation(p, n); });
 
+    if (this.clips) return;   // canvas rebuilt: carry on with the flower that was playing
     this.clips = [];
+    this.blobs = [];
     this.useFlower(0);
   }
 
-  loadFlower(n) {
-    if (this.clips[n]) return this.clips[n];
+  makeVideo(n) {
     const v = document.createElement('video');
     v.crossOrigin = 'anonymous';
     v.muted = true;
@@ -845,10 +898,35 @@ class Component extends DCLogic {
     v.setAttribute('muted', '');
     v.setAttribute('playsinline', '');
     v.preload = 'auto';
+    // iPhones can stall a video that is not on the page, so keep it there, too small to see
+    v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+    document.body.appendChild(v);
     clipOf(...FLOWERS[n].clip, this.mob ? '480p' : '1080p').forEach(s => { const e = document.createElement('source'); e.src = s[0]; e.type = s[1]; v.appendChild(e); });
+    v.load();
+    if (this.scrub) this.fetchClip(v, n);
+    return v;
+  }
+  /* When a phone refuses to play video (Low Power Mode), step through it by hand instead.
+     The file is fetched whole first, because such phones do not preload video either. */
+  fetchClip(v, n) {
+    if (v.whole) return;
+    v.whole = true;
+    const src = v.currentSrc || clipOf(...FLOWERS[n].clip, '480p').filter(s => v.canPlayType(s[1])).map(s => s[0])[0];
+    if (src) fetch(src).then(r => r.blob()).then(b => { v.src = this.blobs[n] = URL.createObjectURL(b); }).catch(() => { v.whole = false; });
+  }
+  stepClip(v, now) {
+    const dt = Math.min(.25, (now - (this.stepped || now)) / 1000);
+    this.stepped = now;
+    if (v.currentTime >= v.duration - .05) v.dispatchEvent(new Event('ended'));
+    else v.currentTime = Math.min(v.duration, v.currentTime + Math.max(.01, dt * .7));
+  }
+  loadFlower(n) {
+    if (this.clips[n]) return this.clips[n];
+    const v = (this.mob || this.touch) && FLOWERS[n].frames && !this.noFrames ? new FrameClip(FLOWERS[n].frames) : this.makeVideo(n);
+    if (v.tick) v.addEventListener('error', () => { this.noFrames = true; this.clips[n] = null; if (this.fl === n) this.useFlower(n); });
     // fetch the next flower once this one is under way (on phones, only as it finishes)
     v.addEventListener('timeupdate', () => {
-      if (!this.rm && (!this.mob || v.duration - v.currentTime < 4)) this.loadFlower((n + 1) % FLOWERS.length);
+      if ((!this.mob || v.duration - v.currentTime < 4)) this.loadFlower((n + 1) % FLOWERS.length);
     });
     v.addEventListener('ended', () => {
       // hand over to the next flower; if it could not load, this one plays again
@@ -857,8 +935,6 @@ class Component extends DCLogic {
       this.clips[ready ? next : n].currentTime = 0;
       this.useFlower(ready ? next : n);
     });
-    if (this.rm) v.addEventListener('loadedmetadata', () => { v.currentTime = v.duration * .85; }, { once: true });
-    v.load();
     return (this.clips[n] = v);
   }
   useFlower(n) {
@@ -884,7 +960,7 @@ class Component extends DCLogic {
     if (!this.flow) this.flowAt = [ev.clientX, ev.clientY];
   }
   drift(now) {
-    if (!this.touch || this.rm) return;
+    if (!this.touch) return;
     const home = this.state.page === 'cover' && this.state.open < 0 && !document.hidden;
     if (!home || now - this.tapped < 4000) { this.since = now; this.auto = false; return; }
     const t = now - this.since;
@@ -903,7 +979,7 @@ class Component extends DCLogic {
   /* iOS only starts video from a touch when it is saving power */
   wake = () => {
     const v = this.clip;
-    if (v && v.paused && !this.rm && this.flowerOn()) { v.playbackRate = .7; v.play().catch(() => {}); }
+    if (v && v.paused && this.flowerOn()) { v.playbackRate = .7; v.play().then(() => { this.scrub = false; }).catch(() => {}); }
   };
   bleed(now) {
     this.drift(now);
@@ -912,7 +988,7 @@ class Component extends DCLogic {
     const dt = Math.min(.05, (now - (this.bledAt || now)) / 1000);
     this.bledAt = now;
     if (!this.agitTarget && !this.flow && !this.wetWords.size) return;
-    const step = (p, on, up) => this.rm ? (on ? 1 : 0) : Math.max(0, Math.min(1, p + (on ? dt / up : -dt / .7)));
+    const step = (p, on, up) => Math.max(0, Math.min(1, p + (on ? dt / up : -dt / .7)));
     this.flow = step(this.flow, this.agitTarget, 2.2);
     this.wetWords.forEach(w => {
       const p = step(w.p, w.on, 1.6);
@@ -926,15 +1002,32 @@ class Component extends DCLogic {
   }
   flowerOn() { return this.state.open < 0 && (this.state.page === 'cover' || (this.state.page === 'contact' && !this.mob)); }
 
+  // add ?debug to the address to read the video's state on a phone
+  report(v) {
+    const el = this.box || (this.box = document.body.appendChild(document.createElement('pre')));
+    el.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99;margin:0;font:11px monospace;background:#fff;color:#000;border:1px solid #000;padding:6px';
+    el.textContent = !v ? 'no webgl' : ['time ' + v.currentTime.toFixed(1), 'paused ' + v.paused, 'ready ' + v.readyState,
+      'error ' + (v.error ? v.error.code : 'none'), 'play ' + (this.playErr || 'ok') + (this.scrub ? ', stepping' : ''), 'frames ' + (this.drawn || 0),
+      'reduce motion ' + this.rm, (v.currentSrc || 'no source').split('.').slice(-3).join('.')].join('\n');
+  }
   loop = now => {
     this.raf = requestAnimationFrame(this.loop);
     this.bleed(now);
     const g = this.gl, v = this.clip;
+    if (location.search.includes('debug')) this.report(v);
     if (!g) return;
     const on = this.flowerOn();
-    if (!this.rm) {
-      if (on && v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(() => {}).then(() => { this.asked = false; }); }
-      if (!on && !v.paused) v.pause();
+    if (v.tick) { v.tick(Math.min(.1, (now - (this.ticked || now)) / 1000)); this.ticked = now; }
+    if (on && (v.tick || !this.scrub)) {
+      if (v.paused && !this.asked) { this.asked = true; v.playbackRate = .7; v.play().catch(e => { this.playErr = e.name; if (e.name === 'NotAllowedError') this.scrub = true; }).then(() => { this.asked = false; }); }
+      // said it was playing but the picture has not moved for two seconds
+      if (v.currentTime !== this.seenAt || v.readyState < 2) { this.seenAt = v.currentTime; this.movedAt = now; }
+      else if (!v.tick && now - this.movedAt > 2000) { this.scrub = true; v.pause(); }
+    }
+    if (!on) { this.movedAt = now; if (!v.paused) v.pause(); }
+    if (on && this.scrub && !v.tick) {
+      this.fetchClip(v, this.fl);
+      if (v.readyState === 1 && !v.seeking) this.stepClip(v, now);
     }
     if (!on || v.readyState < 2 || v.seeking || now - (this.last || 0) < (this.mob ? 48 : 30)) return;
     this.last = now;
@@ -942,14 +1035,14 @@ class Component extends DCLogic {
     const ar = v.videoWidth / v.videoHeight;
     const t = v.currentTime, left = v.duration - t;
     const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    const wet = this.rm ? 1 : Math.min(ease(t / 1.1), ease(left / 1.0));
+    const wet = Math.min(ease(t / 1.1), ease(left / 1.0));
     this.agitation += ((this.agitTarget || (now / 1000 - (this.touchAt || -9) < .5 ? .6 : 0)) - this.agitation) * .09;
     const f = FLOWERS[this.fl], cover = this.state.page === 'cover';
     let bh, ox, oy, rot = 0;
     if (f.corner) {
       rot = this.mob ? -2.45 : -2.28;
       bh = this.mob ? Math.min(H * .56, W * 1.25) : Math.min(H * (cover ? .98 : .86), W * .72);
-      const out = this.rm ? 0 : bh * .3 * (1 - ease(t / 2.6));      // slides in from beyond the corner
+      const out = bh * .3 * (1 - ease(t / 2.6));      // slides in from beyond the corner
       ox = W - Math.sin(rot) * out;
       oy = Math.cos(rot) * out;
     } else {
@@ -958,7 +1051,7 @@ class Component extends DCLogic {
       oy = this.mob ? H * .07 + bh : H;
     }
     g.viewport(0, 0, W, H);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v.frame || v);
     g.uniform2f(this.u.res, W, H);
     g.uniform4f(this.u.box, ox, oy, bh * ar, bh);
     g.uniform1f(this.u.lift, this.mob && !f.corner ? 1 : 0);
@@ -969,9 +1062,11 @@ class Component extends DCLogic {
     g.uniform2f(this.u.vpx, v.videoWidth, v.videoHeight);
     g.uniform1f(this.u.dpr, d);
     g.uniform1f(this.u.wet, wet);
-    g.uniform1f(this.u.amp, this.rm ? 0 : this.agitation);
+    g.uniform1f(this.u.amp, this.agitation);
     g.uniform2f(this.u.ptr, this.pointer.x * d, this.pointer.y * d);
     g.drawArrays(g.TRIANGLES, 0, 3);
+    this.drawn = (this.drawn || 0) + 1;
+    if (this.scrub && !v.tick && v.paused) this.stepClip(v, now);
   };
 
 
@@ -986,7 +1081,7 @@ class Component extends DCLogic {
   nav = page => ev => { if (ev) ev.preventDefault(); this.goto(page); };
   tapNav = page => ev => {
     if (ev) ev.preventDefault();
-    if (!this.touch || this.rm) { this.goto(page); return; }
+    if (!this.touch) { this.goto(page); return; }
     clearTimeout(this.tapT);
     this.tapped = performance.now();
     this.setHot(ev);
