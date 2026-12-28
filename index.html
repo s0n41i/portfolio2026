@@ -145,7 +145,7 @@
       <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
         <div class="om-cover" style="position: absolute; inset: 0; color: #fff; padding: {{ edge }}; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
           <div class="om-top">
-            <div>Sonali Patel</div>
+            <h1 style="margin: 0; font: inherit;">Sonali Patel</h1>
             <div class="om-out">
               <a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali <span class="arr" aria-hidden="true"></span></a>
             </div>
@@ -314,8 +314,8 @@ const clipOf = (dir, file, q) => [[COMMONS + dir + file + '/' + file + '.' + q +
    corner: the stem starts in the top-right corner and the flower grows down out of it.
    dark: filmed on black, so it is cut out by brightness instead of by warmth. */
 const FLOWERS = [
-  { frames: 'img/flower-amaryllis.bin', clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
-  { frames: 'img/flower-rose.bin', clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
+  { frames: '/img/flower-amaryllis.bin', clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
+  { frames: '/img/flower-rose.bin', clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
 ];
 const INK_SHADER = `precision highp float;
 uniform sampler2D v;
