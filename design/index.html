@@ -76,6 +76,11 @@
            because difference shifts colours on wide-gamut screens */
         .om-root[data-hot] .om-page { mix-blend-mode: multiply !important; }
         .om-root[data-hot] .om-cover { color: #000 !important; }
+        /* phones: nothing overlaps the flower, so no blending. Switching blend modes makes the filtered text flash there */
+        @media (max-width: 759px) {
+          .om-root.om-root .om-page { mix-blend-mode: normal !important; }
+          .om-root.om-root .om-cover { color: #000 !important; transform: translateZ(0); }
+        }
         .ink-nav { padding: .13em 0; margin: -.13em 0; }
         /* colour soaks in from where the cursor touched; the letters keep their own shape */
         .ink-nav[data-bleed] {
@@ -405,7 +410,7 @@ const decodeStill = blob => (window.createImageBitmap ? createImageBitmap(blob) 
 class FrameClip extends EventTarget {
   constructor(url) {
     super();
-    Object.assign(this, { paused: true, playbackRate: 1, currentTime: 0, duration: 0, readyState: 0, seeking: false, error: null, currentSrc: url, shown: -1 });
+    Object.assign(this, { paused: true, playbackRate: 1, currentTime: 0, duration: 0, readyState: 0, seeking: false, error: null, currentSrc: url, near: new Map(), pair: null });
     this.fetchFrames(url, 0);
   }
   fetchFrames(url, tries) {
@@ -437,7 +442,7 @@ class FrameClip extends EventTarget {
       let at = 0, len;
       while ((len = h.sizes[this.parts.length]) && at + len <= buf.length) { this.parts.push(new Blob([buf.subarray(at, at + len)], { type: h.type })); at += len; }
       if (at) buf = buf.slice(at);
-      if (this.shown < 0) this.tick(0);   // have the first picture ready before its turn comes
+      if (!this.readyState) this.tick(0);   // have the first picture ready before its turn comes
     };
     if (r.body && r.body.getReader) {
       const rd = r.body.getReader();
@@ -455,13 +460,15 @@ class FrameClip extends EventTarget {
       this.currentTime = Math.min(this.duration, Math.max(this.currentTime, Math.min(got, this.currentTime + dt * this.playbackRate)));
       this.dispatchEvent(new Event(this.currentTime < this.duration ? 'timeupdate' : 'ended'));
     }
-    const i = Math.min(this.parts.length - 1, Math.floor(this.currentTime * this.fps));
-    if (this.busy || i === this.shown) return;
+    // keep this still and the next one decoded; the page fades from one to the other
+    const last = this.parts.length - 1, at = Math.min(last, this.currentTime * this.fps), i = Math.floor(at), want = [i, Math.min(last, i + 1)];
+    for (const [k, b] of this.near) if (!want.includes(k)) { this.near.delete(k); if (b.close) b.close(); }
+    const A = this.near.get(want[0]), B = this.near.get(want[1]);
+    this.pair = A ? [A, B || A, at - i] : null;
+    const next = want.find(k => !this.near.has(k));
+    if (this.busy || next === undefined) return;
     this.busy = true;
-    decodeStill(this.parts[i]).then(b => {
-      if (this.frame && this.frame.close) this.frame.close();
-      this.frame = b; this.shown = i; this.readyState = 4;
-    }).catch(() => {}).then(() => { this.busy = false; });
+    decodeStill(this.parts[next]).then(b => { this.near.set(next, b); this.readyState = 4; }).catch(() => {}).then(() => { this.busy = false; });
   }
 }
 
@@ -705,9 +712,7 @@ class Component extends DCLogic {
     this.flowAt = [0, 0];
     this.wetWords = new Set();
     this.touch = !(window.matchMedia && window.matchMedia('(hover: hover)').matches);
-    this.since = performance.now();
     this.tapped = -1e9;
-    this.turn = 0;
     window.addEventListener('touchstart', this.wake, { passive: true });
     window.addEventListener('touchend', this.wake, { passive: true });
     this.setupFlower();
@@ -987,6 +992,9 @@ class Component extends DCLogic {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    this.ink = { p, tex: g.getParameter(g.TEXTURE_BINDING_2D) };
+    this.mix = this.setupMix(g);
+    g.useProgram(p);
     this.gl = g;
     this.u = {};
     ['res', 'box', 'vpx', 'dpr', 'wet', 'amp', 'lift', 'rot', 'dark', 'ink', 'spill', 'ptr'].forEach(n => { this.u[n] = g.getUniformLocation(p, n); });
@@ -997,6 +1005,57 @@ class Component extends DCLogic {
     this.useFlower(0);
   }
 
+  /* phones: fades between two neighbouring stills into a small texture, which the ink shader then prints.
+     Without it every still change is a visible jump, because the ink is all or nothing. */
+  setupMix(g) {
+    const p = g.createProgram();
+    [[g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 t;void main(){t=a*.5+.5;gl_Position=vec4(a,0.,1.);}'],
+      [g.FRAGMENT_SHADER, 'precision mediump float;varying vec2 t;uniform sampler2D A,B;uniform float k;void main(){gl_FragColor=vec4(mix(texture2D(A,t).rgb,texture2D(B,t).rgb,k),1.);}']].forEach(s => {
+      const sh = g.createShader(s[0]);
+      g.shaderSource(sh, s[1]); g.compileShader(sh); g.attachShader(p, sh);
+    });
+    g.bindAttribLocation(p, 0, 'a');
+    g.linkProgram(p);
+    const tex = () => {
+      const t = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, t);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      return t;
+    };
+    const m = { p, A: { t: tex() }, B: { t: tex() }, out: tex(), fb: g.createFramebuffer(), uA: g.getUniformLocation(p, 'A'), uB: g.getUniformLocation(p, 'B'), k: g.getUniformLocation(p, 'k') };
+    g.bindTexture(g.TEXTURE_2D, this.ink.tex);
+    return m;
+  }
+  blend(g, v) {
+    const m = this.mix, [a, b, k] = v.pair;
+    if (m.w !== v.videoWidth || m.h !== v.videoHeight) {
+      m.w = v.videoWidth; m.h = v.videoHeight;
+      g.bindTexture(g.TEXTURE_2D, m.out);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, m.w, m.h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+      g.bindFramebuffer(g.FRAMEBUFFER, m.fb);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, m.out, 0);
+    }
+    // the still that was next is usually the current one now, so only one upload is needed
+    if (m.B.src === a && m.A.src !== a) { const x = m.A; m.A = m.B; m.B = x; }
+    [[m.A, a], [m.B, b]].forEach(([s, im]) => {
+      if (s.src === im) return;
+      g.bindTexture(g.TEXTURE_2D, s.t);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, im);
+      s.src = im;
+    });
+    g.useProgram(m.p);
+    g.bindFramebuffer(g.FRAMEBUFFER, m.fb);
+    g.viewport(0, 0, m.w, m.h);
+    g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, m.B.t);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, m.A.t);
+    g.uniform1i(m.uA, 0); g.uniform1i(m.uB, 1); g.uniform1f(m.k, k);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.useProgram(this.ink.p);
+    g.bindTexture(g.TEXTURE_2D, m.out);
+  }
   makeVideo(n) {
     const v = document.createElement('video');
     v.crossOrigin = 'anonymous';
@@ -1066,30 +1125,12 @@ class Component extends DCLogic {
     w.on = true;
     if (!this.flow) this.flowAt = [ev.clientX, ev.clientY];
   }
-  drift(now) {
-    if (!this.touch) return;
-    const home = this.state.page === 'cover' && this.state.open < 0 && !document.hidden;
-    if (!home || now - this.tapped < 4000) { this.since = now; this.auto = false; return; }
-    const t = now - this.since;
-    if (!this.auto && t > 2600) {
-      const links = document.querySelectorAll('.ink-nav');
-      if (!links.length) return;
-      const el = links[this.turn++ % links.length], b = el.getBoundingClientRect();
-      this.setHot({ currentTarget: el, clientX: b.left + b.width * .3, clientY: b.top + b.height * .55 });
-      this.auto = true;
-    } else if (this.auto && t > 6400) {
-      this.setHot(null);
-      this.auto = false;
-      this.since = now;
-    }
-  }
   /* iOS only starts video from a touch when it is saving power */
   wake = () => {
     const v = this.clip;
     if (v && v.paused && this.flowerOn()) { v.playbackRate = .7; v.play().then(() => { this.scrub = false; }).catch(() => {}); }
   };
   bleed(now) {
-    this.drift(now);
     // phones repaint the colour half as often
     if (this.mob && now - this.bledAt < 30) return;
     const dt = Math.min(.05, (now - (this.bledAt || now)) / 1000);
@@ -1136,7 +1177,7 @@ class Component extends DCLogic {
       this.fetchClip(v, this.fl);
       if (v.readyState === 1 && !v.seeking) this.stepClip(v, now);
     }
-    if (!on || v.readyState < 2 || v.seeking || now - (this.last || 0) < (this.mob ? 48 : 30)) return;
+    if (!on || v.readyState < 2 || v.seeking || (v.tick && !v.pair) || now - (this.last || 0) < (this.mob ? 48 : 30)) return;
     this.last = now;
     const c = g.canvas, W = c.width, H = c.height, d = this.dpr;
     const ar = v.videoWidth / v.videoHeight;
@@ -1148,20 +1189,27 @@ class Component extends DCLogic {
     let bh, ox, oy, rot = 0;
     if (f.corner) {
       rot = this.mob ? -2.45 : -2.28;
-      bh = this.mob ? Math.min(H * .56, W * 1.25) : Math.min(H * (cover ? .98 : .86), W * .72);
+      bh = this.mob ? Math.min(H * .5, W * 1.04) : Math.min(H * (cover ? .98 : .86), W * .72);
       const out = bh * .3 * (1 - ease(t / 2.6));      // slides in from beyond the corner
       ox = W - Math.sin(rot) * out;
       oy = Math.cos(rot) * out;
+    } else if (this.mob) {
+      // the footage cuts the stem off, so it grows in sideways with that cut hidden past the right edge
+      rot = -1.38;
+      bh = Math.min(H * .42, W * .92);
+      ox = W + bh * .05;
+      oy = H * .36;
     } else {
-      bh = this.mob ? Math.min(H * .52, W * 1.35) : Math.min(H * (cover ? 1 : .8), W * .86 / ar);
-      ox = this.mob ? W * .5 + bh * ar * .14 : W - bh * ar / 2;
-      oy = this.mob ? H * .07 + bh : H;
+      bh = Math.min(H * (cover ? 1 : .8), W * .86 / ar);
+      ox = W - bh * ar / 2;
+      oy = H;
     }
+    if (v.tick) this.blend(g, v);
+    else { g.bindTexture(g.TEXTURE_2D, this.ink.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); }
     g.viewport(0, 0, W, H);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v.frame || v);
     g.uniform2f(this.u.res, W, H);
     g.uniform4f(this.u.box, ox, oy, bh * ar, bh);
-    g.uniform1f(this.u.lift, this.mob && !f.corner ? 1 : 0);
+    g.uniform1f(this.u.lift, 0);
     g.uniform1f(this.u.rot, rot);
     g.uniform1f(this.u.dark, f.dark);
     g.uniform3f(this.u.ink, ...f.ink.map(c => c / 255));
