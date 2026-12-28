@@ -99,7 +99,8 @@
         .arr-r { transform: scaleX(-1); }
         .om-top { display: flex; justify-content: space-between; gap: 16px; }
         .om-out { display: flex; gap: 1.5em; white-space: nowrap; }
-        @media (max-width: 350px) { .om-out .arr { display: none; } }
+        /* on phones the rose fills the top right corner, so the links sit bottom right, clear of both flowers */
+        @media (max-width: 759px) { .om-out { position: absolute; right: 18px; bottom: 24px; flex-direction: column; align-items: flex-end; gap: 14px; } }
         a:focus-visible, button:focus-visible { outline: 1.5px solid currentColor; outline-offset: 6px; }
 
         .om-rail::-webkit-scrollbar, .om-panel::-webkit-scrollbar { display: none; }
@@ -313,8 +314,8 @@ const clipOf = (dir, file, q) => [[COMMONS + dir + file + '/' + file + '.' + q +
    corner: the stem starts in the top-right corner and the flower grows down out of it.
    dark: filmed on black, so it is cut out by brightness instead of by warmth. */
 const FLOWERS = [
-  { clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
-  { clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
+  { frames: 'img/flower-amaryllis.bin', clip: ['f/f3/', 'Time-lapse_video_of_a_Hippeastrum_cultivar.ogv'], ink: [209, 0, 93], corner: false, dark: 0 },
+  { frames: 'img/flower-rose.bin', clip: ['e/ea/', 'Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm'], ink: [209, 0, 93], corner: true, dark: 1 }
 ];
 const INK_SHADER = `precision highp float;
 uniform sampler2D v;
@@ -407,23 +408,53 @@ class FrameClip extends EventTarget {
   constructor(url) {
     super();
     Object.assign(this, { paused: true, playbackRate: 1, currentTime: 0, duration: 0, readyState: 0, seeking: false, error: null, currentSrc: url, shown: -1 });
-    fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
-      const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-      let at = 4 + n;
-      this.parts = h.sizes.map(len => new Blob([new Uint8Array(buf, (at += len) - len, len)], { type: h.type }));
-      this.fps = h.fps; this.videoWidth = h.w; this.videoHeight = h.h;
-      this.duration = h.sizes.length / h.fps;
-      this.dispatchEvent(new Event('loadedmetadata'));
-      this.tick(0);
-    }).catch(() => this.dispatchEvent(new Event('error')));
+    this.fetchFrames(url, 0);
+  }
+  fetchFrames(url, tries) {
+    this.load(url).catch(() => {}).then(() => {
+      if (this.gone) return;
+      // if the connection dropped part way, play what arrived instead of stopping there
+      if (this.parts && this.parts.length > 11) this.duration = this.parts.length / this.fps;
+      else if (tries < 6) setTimeout(() => this.fetchFrames(url, tries + 1), 400 * 2 ** tries);
+      else { this.parts = null; this.dispatchEvent(new Event('error')); }
+    });
+  }
+  /* frames are used as they arrive, so the flower starts long before the file is complete */
+  async load(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw r.status;
+    let buf = new Uint8Array(0), h = null;
+    const take = chunk => {
+      const j = new Uint8Array(buf.length + chunk.length);
+      j.set(buf); j.set(chunk, buf.length); buf = j;
+      if (!h && buf.length > 4) {
+        const n = new DataView(buf.buffer).getUint32(0, true);
+        if (buf.length < 4 + n) return;
+        h = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + n)));
+        buf = buf.slice(4 + n);
+        this.fps = h.fps; this.videoWidth = h.w; this.videoHeight = h.h; this.duration = h.sizes.length / h.fps;
+        this.parts = [];
+      }
+      if (!h || !this.parts) return;
+      let at = 0, len;
+      while ((len = h.sizes[this.parts.length]) && at + len <= buf.length) { this.parts.push(new Blob([buf.subarray(at, at + len)], { type: h.type })); at += len; }
+      if (at) buf = buf.slice(at);
+      if (this.shown < 0) this.tick(0);   // have the first picture ready before its turn comes
+    };
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader();
+      for (let c; !(c = await rd.read()).done;) take(c.value);
+    } else take(new Uint8Array(await r.arrayBuffer()));
   }
   play() { this.paused = false; return Promise.resolve(); }
   pause() { this.paused = true; }
-  remove() { this.parts = null; }
+  remove() { this.gone = true; this.parts = null; }
   tick(dt) {
-    if (!this.parts) return;
+    if (!this.parts || !this.parts.length) return;
+    // wait, rather than skip, if the download falls behind
+    const got = this.parts.length / this.fps;
     if (!this.paused && this.readyState) {
-      this.currentTime = Math.min(this.duration, this.currentTime + dt * this.playbackRate);
+      this.currentTime = Math.min(this.duration, Math.max(this.currentTime, Math.min(got, this.currentTime + dt * this.playbackRate)));
       this.dispatchEvent(new Event(this.currentTime < this.duration ? 'timeupdate' : 'ended'));
     }
     const i = Math.min(this.parts.length - 1, Math.floor(this.currentTime * this.fps));
