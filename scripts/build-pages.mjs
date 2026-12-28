@@ -45,7 +45,7 @@ const person = {
     { '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }
   ],
   knowsAbout: ['Speculative design', 'Robotics', 'Healthcare design', 'Wearable technology', 'UX design', 'Packaging design'],
-  sameAs: [LINKEDIN, 'https://personali.co/']
+  sameAs: [LINKEDIN, 'https://www.personali.co/']
 };
 const website = { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'Sonali Patel', inLanguage: 'en', publisher: ME };
 const crumbs = (...c) => ({
