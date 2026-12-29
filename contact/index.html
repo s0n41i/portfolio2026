@@ -43,7 +43,7 @@
 <body>
   <!-- seo:body (written by scripts/build-pages.mjs) -->
   <main class="plain">
-    <nav><a href="/">Sonali Patel</a> / <a href="/about">about</a> / <a href="/design">design</a> / <a href="/contact">contact</a></nav>
+    <nav><a href="/">Sonali Patel</a> / <a href="/about">about</a> / <a href="/design">design</a> / <a href="/photography">photography</a> / <a href="/contact">contact</a></nav>
     <h1>Contact Sonali Patel</h1>
     <p>Send a message with the form on this page, or find Sonali on <a href="https://www.linkedin.com/in/per-sonali/">LinkedIn</a>.</p>
   </main>
@@ -114,6 +114,20 @@
         .om-body > *:nth-child(n+4) { animation-delay: .16s; }
         .om-thumb { cursor: zoom-in; }
 
+        /* photos keep their own shape: each row stretches to the full width, and the empty tail stops the last row blowing up */
+        .om-photos { --h: clamp(150px, 27vw, 460px); display: flex; flex-wrap: wrap; gap: clamp(6px, .9vw, 14px); }
+        .om-sets { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: clamp(28px, 5vh, 52px); }
+        .om-set { position: relative; color: inherit; text-decoration: none; padding: 6px 0; opacity: .6; transition: opacity .3s ease; }
+        .om-set:hover, .om-set[aria-current="page"] { opacity: 1; }
+        .om-set[aria-current="page"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: currentColor; }
+        .om-sec { padding-bottom: clamp(64px, 12vh, 130px); }
+        .om-sechead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+        .om-sechead h2 { margin: 0; font-size: clamp(28px, 3.4vw, 52px); }
+        .om-photos.few { --h: clamp(200px, 40vw, 620px); }
+        .om-photos::after { content: ''; flex: 100000 1 0; }
+        .om-photo { flex: calc(var(--ar) * 100) 1 calc(var(--ar) * var(--h)); aspect-ratio: var(--ar); min-width: 0; padding: 0; border: 0; border-radius: 0; cursor: zoom-in; overflow: hidden; }
+        .om-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
         .om-field { background: transparent; border: 0; border-bottom: 1px solid #000; border-radius: 0; outline: none; padding: 6px 0 8px; color: #000; width: 100%; box-sizing: border-box;
           font: 450 16px/1.35 'Inter Tight', Helvetica, Arial, sans-serif; resize: none; }
         .om-field:focus { box-shadow: 0 1px 0 #000; }
@@ -143,6 +157,7 @@
           <div class="om-top">
             <h1 style="margin: 0; font: inherit;">Sonali Patel</h1>
             <div class="om-out">
+              <a class="om-link" href="/photography" onClick="{{ goPhotos }}">photography</a>
               <a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali <span class="arr" aria-hidden="true"></span></a>
             </div>
           </div>
@@ -232,6 +247,7 @@
                 by the act of exploring chaos, letting herself be carried away by the untraditional.</span></div>
               <div class="om-row"><span class="mono">See more</span><span><a class="om-link" href="https://www.linkedin.com/in/per-sonali/" target="_blank" rel="noopener noreferrer">LinkedIn <span class="arr" aria-hidden="true"></span></a></span></div>
               <div class="om-row"><span class="mono">Writing</span><span><a class="om-link" href="https://www.personali.co/" target="_blank" rel="noopener">personali, essays on robots <span class="arr" aria-hidden="true"></span></a></span></div>
+              <div class="om-row"><span class="mono">Photos</span><span><a class="om-link" href="/photography" onClick="{{ goPhotos }}">photography</a></span></div>
             </div>
           </div>
         </div>
@@ -287,8 +303,35 @@
         </div>
       </sc-if>
 
+      <sc-if value="{{ isPhotos }}">
+        <div class="om-panel" style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ edge }}; overflow-y: auto; -webkit-overflow-scrolling: touch; animation: om-rise .7s cubic-bezier(.22,.7,.2,1) both;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <a class="om-link" href="/" onClick="{{ goCover }}"><span class="arr arr-l" aria-hidden="true"></span> Home</a>
+            <span class="mono">{{ photoCount }}</span>
+          </div>
+          <h1 class="ink" style="margin: {{ photoGap }} 0 .32em -.04em; font-size: {{ photoTitle }};">photography</h1>
+          <nav class="om-sets" aria-label="photo categories">
+            <sc-for list="{{ setLinks }}" as="c">
+              <a class="om-set" href="{{ c.href }}" aria-current="{{ c.on }}" onClick="{{ c.pick }}">{{ c.label }}</a>
+            </sc-for>
+          </nav>
+          <sc-for list="{{ sets }}" as="c">
+            <section class="om-sec">
+              <div class="om-sechead"><h2 class="ink-s">{{ c.key }}</h2><span class="mono">{{ c.count }}</span></div>
+              <div class="{{ c.cls }}">
+                <sc-for list="{{ c.photos }}" as="p">
+                  <button type="button" class="om-photo" data-zoom="" data-full="{{ p.full }}" aria-label="{{ p.alt }}" style="--ar: {{ p.ar }}; background: {{ p.tint }};">
+                    <img sc-camel-src="{{ p.src }}" alt="" loading="lazy" decoding="async" />
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
       <sc-if value="{{ hasZoom }}">
-        <div onClick="{{ closeZoom }}" role="dialog" aria-label="enlarged image"
+        <div onClick="{{ closeZoom }}" onTouchStart="{{ zoomDown }}" onTouchEnd="{{ zoomUp }}" role="dialog" aria-label="enlarged image"
           style="position: absolute; inset: 0; z-index: 20; background: #fff; display: flex; align-items: center; justify-content: center; padding: clamp(44px, 6vw, 72px) clamp(16px, 5vw, 72px); box-sizing: border-box; cursor: zoom-out; animation: om-fade .25s ease both;">
           <img sc-camel-src="{{ zoomSrc }}" alt="{{ zoomAlt }}" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
           <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: {{ edge }}; display: flex; justify-content: space-between;">
@@ -465,7 +508,7 @@ class FrameClip extends EventTarget {
   }
 }
 
-const PAGES = ['cover', 'design', 'about', 'contact'];
+const PAGES = ['cover', 'design', 'about', 'contact', 'photography'];
 
 const IMG = s => '/img/' + s + '.webp';
 const FULL = s => '/img/' + s + '-full.webp';
@@ -475,8 +518,164 @@ const META = {
   cover: { seo: 'Sonali Patel | Designer in robotics, wearables and healthcare', desc: 'Portfolio of Sonali Patel, a Canadian designer working in robotics, wearables and healthcare, studying at the Royal College of Art and Imperial College.' },
   about: { seo: 'About Sonali Patel | Designer at the RCA and Imperial College', desc: 'Sonali Patel is a Canadian designer bridging speculative design, healthcare and robotics. She studies Innovation Design Engineering at the RCA and Imperial College.' },
   design: { seo: 'Design projects | Sonali Patel', desc: 'Design projects by Sonali Patel: a soft robot for dementia care, wearables that teach robots, an AR visor, PCB design software, packaging and speculative healthcare.' },
-  contact: { seo: 'Contact Sonali Patel, designer', desc: 'Say hello to Sonali Patel, a designer working in robotics, wearables and healthcare. Send a message or find her on LinkedIn.' }
+  contact: { seo: 'Contact Sonali Patel, designer', desc: 'Say hello to Sonali Patel, a designer working in robotics, wearables and healthcare. Send a message or find her on LinkedIn.' },
+  photography: { seo: 'Photography | Sonali Patel', desc: 'Photographs by Sonali Patel: dusk light, coastlines, shopfronts, parks and people, sequenced by colour.' }
 };
+/* [file in img/photos, width / height, average colour shown while it loads, description]. The order on the page comes from PHOTO_SETS below. */
+const PHOTOS = [
+  ['dusk-beach', 1.5445, '#763b1f', 'People walking along a beach under a deep orange dusk sky'],
+  ['golden-hour', 0.8066, '#a98c7a', 'Woman in white on a beach at sunset, one hand in her windblown hair'],
+  ['shore-light', 2.4704, '#4f3325', 'Low sun reflected in wet sand as small waves break'],
+  ['sunrise-paddle', 0.6694, '#7d5939', 'Silhouette of a woman kneeling on a paddleboard in front of a low orange sun'],
+  ['dawn-lake', 0.6694, '#4b3c32', 'Grasses silhouetted against a still lake at dawn, orange fading to deep blue'],
+  ['batik-dress', 0.6694, '#abaead', 'Woman holding out a yellow and burgundy batik dress on wet sand at dusk'],
+  ['fire-sky', 0.6694, '#472726', 'Lone tree on a headland under burning red clouds'],
+  ['lit-doorway', 0.6694, '#392a22', 'Dark shopfront cut by a strip of orange evening sun'],
+  ['vaulted-hall', 0.6665, '#5f3f20', 'Silhouettes at the end of a vaulted hall filled with amber light'],
+  ['statue', 0.6665, '#857e79', 'Bronze statue raising a branch, catching the last orange light'],
+  ['fountain', 0.6694, '#4b4134', 'Stone fountain throwing spray into low golden light'],
+  ['lit-dome', 0.6665, '#7b7b80', 'Domed stone building catching the last orange light against a blue sky'],
+  ['sunburst-spire', 0.6665, '#b6a59a', 'Sun flaring from behind a carved cathedral spire'],
+  ['cliff-portrait', 0.6694, '#6c503b', 'Woman in a white skirt standing in shallow water below an amber cliff'],
+  ['rock-shade', 0.6665, '#473522', 'Woman in a purple bikini top and denim lying against rocks in dappled light'],
+  ['on-the-rock', 0.6665, '#745338', 'Woman in a bikini crouched on a boulder in front of an amber cliff'],
+  ['cave-beach', 0.6694, '#463221', 'Bathers in a sunlit cove seen through dark rock and palms'],
+  ['orange-cliff', 0.6694, '#a58d7c', 'Lone tree on top of a bright orange cliff under a pale blue sky'],
+  ['ochre-walls', 1.4938, '#8b6743', 'Weathered yellow walls with barred windows and terracotta roofs'],
+  ['palace-tower', 0.6694, '#8b7661', 'Orange palace walls and a tiled tower seen through dark trees'],
+  ['painted-tower', 0.6694, '#847974', 'Orange and yellow curved building with a glass front under blue sky'],
+  ['palace-guard', 0.6665, '#aa9a8c', 'Palace guard in white uniform marching past a sentry box and a peach wall'],
+  ['marina', 0.6665, '#585456', 'Concrete ramps with yellow edges in front of a chalk cliff'],
+  ['lake-ivy', 0.6665, '#6e6250', 'Smiling woman shading her eyes beside an ivy-covered pillar and a lake'],
+  ['lake-urn', 0.6665, '#797772', 'Woman with her eyes closed in the sun beside a lake and a stone urn'],
+  ['potted-tree', 0.6694, '#7b7366', 'Potted tree casting its shadow on a cream wall below a tiled roof'],
+  ['roman-temple', 0.6694, '#7e878c', 'Cathedral tower framed between the columns of a Roman temple'],
+  ['straw-parasols', 1.7564, '#856f5a', 'Sunbathers under a diagonal row of straw parasols on a pebble beach'],
+  ['beach-umbrellas', 0.6694, '#868279', 'Colourful beach umbrellas on sand below orange cliffs'],
+  ['net-bag', 0.6694, '#a48778', 'Red net bag, flip-flops and striped towels on sand'],
+  ['shoreline', 0.7500, '#a9958a', 'Woman in a bikini lying on wet sand, facing the waves'],
+  ['wall-slit', 1.4938, '#d6c0ae', 'Narrow opening in a pale plaster wall, looking out on scrubland'],
+  ['rampart', 1.4938, '#92a29b', 'Small figures along a long cream wall under a teal sky'],
+  ['plaster-steps', 0.6694, '#a4a29a', 'Peeling white building with stone steps against soft clouds'],
+  ['bell-tower', 0.6694, '#6a969c', 'White bell tower with two bells, cut by a diagonal shadow'],
+  ['church-scrolls', 0.6694, '#989793', 'Carved stone scrolls on a white church against blue sky'],
+  ['green-door', 0.6694, '#7c7a73', 'Tall green door striped with soft shadows in a white wall'],
+  ['bougainvillea', 0.6694, '#786d63', 'Woman in a crochet dress leaning on a white wall under orange bougainvillea'],
+  ['colombus', 0.6694, '#898986', 'White pizzeria with an orange awning beneath a tall pine'],
+  ['red-door', 0.8257, '#826569', 'Carved red door set in blue and white tiles, with aprons and hats for sale'],
+  ['lanterns', 0.9750, '#997b70', 'Rows of red lanterns over a busy street'],
+  ['red-park', 1.3635, '#713e38', 'Park hillside with trees and grass turned deep red'],
+  ['red-alley', 0.8237, '#413932', 'Brick alley lit red by street lamps at dusk'],
+  ['kebab-shop-teal', 0.6597, '#4a5b5b', 'Two men carving at a kebab shop window under a glowing teal sign'],
+  ['fire-station', 0.8652, '#705a52', 'Red fire station doors beneath a banner, with people walking past'],
+  ['grown-by-nature', 1.5004, '#846856', 'Woman in a turquoise dress walking past a flower and fruit shop'],
+  ['timber-house', 0.6670, '#7a7f7e', 'Woman with a red bag sitting at a shuttered window of a blue timbered house'],
+  ['pink-balconies', 0.7075, '#a79a91', 'Pale pink building with iron balconies and curved tiled steps'],
+  ['dahlia', 1.5004, '#ed7565', 'Close view of a pink and orange dahlia'],
+  ['court', 1.4134, '#8b909d', 'Man dribbling a basketball across a pink and blue court'],
+  ['strawberry-cone', 1.4938, '#beb3a7', 'Girl licking a pink ice cream beside a mint green stool'],
+  ['three-smiles', 0.6694, '#7c7e77', 'Woman, girl and young woman leaning together and smiling'],
+  ['working-session', 1.3599, '#88817d', 'People working and talking on curved sofas in a bright room'],
+  ['sofa-talk', 1.5004, '#827f7f', 'Four people talking and working around a low table with laptops'],
+  ['ice-cream-bike', 0.9438, '#7f7369', 'Queue at an ice cream bike under a blue umbrella, beside potted fuchsias'],
+  ['parasols', 0.6694, '#948e8d', 'Striped parasols crowding a beach beneath a red cliff'],
+  ['cove', 0.6694, '#b6a395', 'Sunbathers and bright umbrellas in a rocky cove'],
+  ['blue-parasols', 0.6665, '#758e96', 'Rows of blue and white striped parasols in front of a calm sea'],
+  ['bay', 1.6151, '#9fa1a5', 'Crowded beach under heavy clouds, with a town across the bay'],
+  ['red-cliffs', 1.4938, '#727a74', 'Red and white cliffs above a teal bay with surfers'],
+  ['headland-path', 0.6641, '#898887', 'Fenced path leading visitors out to a rock above a blue sea'],
+  ['sea-pool', 1.4938, '#7f8b84', 'Yellow loungers around a pool cut into the rocks above a green sea'],
+  ['gull', 1.5004, '#247c7d', 'Gull sweeping over turquoise water full of fish'],
+  ['surf', 0.6694, '#93a9aa', 'Swimmers in bright green surf below bare hills'],
+  ['chalk-hands', 0.6665, '#989693', 'Laughing woman looking over her shoulder, chalk handprints on her black leggings, by the sea'],
+  ['sun-on-face', 0.6694, '#8b837c', 'Woman with her eyes closed and face raised to the sun, sea behind her'],
+  ['windswept', 0.6694, '#76726e', 'Woman with long curls looking away, pale waves behind her'],
+  ['headscarf', 0.7607, '#728094', 'Woman in an orange and blue headscarf beside a turquoise sea'],
+  ['two-friends', 1.6787, '#8a837f', 'Two older men talking on a sea wall above the water'],
+  ['orange-boat', 1.4938, '#495f62', 'Small orange boat crossing a harbour of teal water'],
+  ['jetty', 0.6665, '#1c4f55', 'Small boat tied to a pale jetty over deep teal water, seen from above'],
+  ['sea-steps', 0.6694, '#36585a', 'Concrete steps with green railings dropping into a rough teal sea'],
+  ['black-beach', 1.4938, '#495c5c', 'Dark pebble beach and deep green sea seen from high above'],
+  ['coast-road', 0.6694, '#6e7e79', 'Coast road running beside breaking waves towards a rocky peak'],
+  ['green-cliffs', 0.6694, '#58878d', 'Steep green cliffs falling into the sea under soft cloud'],
+  ['misty-valley', 0.6694, '#7c8177', 'Mountain in low cloud above a valley of orange roofs'],
+  ['walkers-mist', 0.6694, '#878982', 'Walkers fading into thick mist beneath old trees'],
+  ['white-dress-mist', 0.6694, '#747770', 'Woman in a long white dress standing on a misty hillside'],
+  ['lone-cow', 0.6694, '#678582', 'Brown cow grazing on a slope above the clouds'],
+  ['glass-floor', 2.2680, '#51658a', 'People seen from below through a blue glass floor'],
+  ['batik-rocks', 0.6694, '#636d70', 'Woman in a yellow batik dress standing on dark rocks by the sea at dusk'],
+  ['knit-shirt', 0.7295, '#787d85', 'Man in a striped knit shirt looking out to sea in low sun'],
+  ['skyline-car', 0.6665, '#424b59', 'Silver estate car with its headlights on, below a city skyline at dusk'],
+  ['towers-car', 0.6665, '#281e21', 'Silver estate car in front of lit towers at night'],
+  ['lamp-flare-car', 0.6382, '#363028', 'White car beneath a flaring street lamp in front of a grand building at night'],
+  ['bronze-columns', 0.6665, '#4c3d2d', 'Man walking past a white car and angular bronze columns at night'],
+  ['festive-street', 0.6665, '#705d49', 'White car parked outside shopfronts wrapped in festive lights'],
+  ['rex', 0.6665, '#221b17', 'Art deco cinema tower with a glowing REX sign at night'],
+  ['red-palace', 0.6665, '#822b1d', 'Ornate palace entrance lit deep red at night, with people on the steps'],
+  ['clock-tower', 0.6665, '#351f15', 'Street of warm lamps at night beneath a white clock tower'],
+  ['pasta-window', 0.6665, '#5e3c2a', 'Hooded man walking past a steamed-up restaurant window at night'],
+  ['through-the-glass', 0.6667, '#5d4c3a', 'Pub bar seen through a window, with the street and sky reflected over it'],
+  ['mind-the-step', 1.5000, '#3b3027', 'Woman in profile in a crowded pub, beneath a sign reading Please mind the step'],
+  ['lamplit-talk', 0.6665, '#362618', 'Two men talking in a dark pub lit by amber lamps'],
+  ['chandelier', 0.6890, '#433225', 'Two people talking close together under glowing pub chandeliers'],
+  ['red-jumper', 0.6665, '#312a21', 'Woman gesturing to a friend in a red jumper at a pub bar'],
+  ['pub-friends', 0.6667, '#514534', 'Three men in glasses and dark shirts at a pub bar under a brass chandelier'],
+  ['pub-corner', 0.6665, '#282923', 'Three men in conversation in a dark wood-panelled pub'],
+  ['pub-crowd', 0.7638, '#282e25', 'Friends talking in a crowded pub, caught by flash'],
+  ['on-air', 0.6665, '#391c12', 'Woman in motion behind a bar lined with records and a red On Air sign'],
+  ['neon-pho', 0.6665, '#171212', 'Neon sign of a steaming bowl glowing in a dark window'],
+  ['inbetween-bar', 1.5015, '#2c2820', 'Empty bar under a giant mirror ball, with a neon sign reading The Inbetween Bar'],
+  ['rainbow-light', 0.6353, '#373776', 'Two people dancing under a fan of coloured light'],
+  ['gold-mirror-ball', 0.6348, '#322912', 'Crowd with raised arms under a mirror ball, all lit gold'],
+  ['green-light', 1.4302, '#545039', 'Laughing woman in the middle of a dancing crowd, lit green and gold'],
+  ['three-grins', 1.5004, '#464951', 'Three friends grinning at the camera on a packed dance floor'],
+  ['the-shout', 1.5215, '#515158', 'Man with a moustache shouting along on a packed dance floor'],
+  ['beer-pong', 0.6582, '#5f6461', 'Three people in costume around a table of orange cups, caught by flash'],
+  ['on-shoulders', 0.6665, '#405b69', 'Woman with braids lifted above a crowd, arms wide beneath a mirror ball'],
+  ['hand-up', 0.6665, '#19384e', 'Woman singing with one arm raised above a blue-lit crowd'],
+  ['blue-mirror-ball', 0.6665, '#202546', 'Mirror ball over a dark crowd in blue haze and red light'],
+  ['dancer-freeze', 1.1346, '#33212d', 'Dancer balanced on one hand in a pool of magenta light'],
+  ['dancer-floor', 0.6665, '#120c14', 'Dancer leaning back on one hand over a purple-lit floor'],
+  ['dancer-blue', 0.6665, '#110f21', 'Dancer with eyes closed beneath a blue starburst of light'],
+  ['dancer-cap', 0.6665, '#0c0c17', 'Dancer in a black cap, hand to his chin, with a spotlight behind him'],
+  ['silhouette', 1.2040, '#a7a7a7', 'Black and white profile of a bearded man in glasses against the sky'],
+  ['swan', 0.6665, '#2d2f34', 'White swan bowing its head over black water'],
+  ['canal', 0.6665, '#484630', 'Man sunbathing on a canal lock beside a yellow sign and its reflection'],
+  ['street-portrait', 0.6665, '#514c47', 'Woman sitting for a charcoal portrait by a street artist'],
+  ['green-tiles', 0.6665, '#696358', 'Woman in a leather jacket in hard sunlight beside green tiles'],
+  ['green-bike', 0.6665, '#93807c', 'Green bicycle leaning on a concrete balcony in front of brick flats'],
+  ['procession', 0.9072, '#4b4b46', 'Man in historic uniform leading a white horse that carries a saint and flowers'],
+  ['camel-scarf', 0.6665, '#292720', 'Man in a dark coat and camel scarf sitting among autumn leaves'],
+  ['autumn-tower', 1.5004, '#515040', 'Red brick tower rising out of autumn trees'],
+  ['stag', 1.5004, '#2c291d', 'Spotted fallow buck standing in long grass'],
+  ['running-deer', 1.5004, '#56593e', 'Herd of deer running through long grass'],
+  ['lavender', 0.6665, '#8f8272', 'Woman with dark curls lying among lavender, chin on her hand'],
+  ['stone-bench', 0.6665, '#3e5540', 'Woman in black leaning along a stone bench with a red bag'],
+  ['red-bag', 0.6665, '#6e7566', 'Woman in sunglasses with a red bag, sitting by a flower bed'],
+  ['blue-flowers', 1.5938, '#7c6c38', 'Woman in a red dress bending to smell blue flowers in a sunlit meadow'],
+  ['hill-road', 0.8013, '#615743', 'Road curving down a green hillside above a hazy town'],
+  ['chalk-cliffs', 1.5004, '#8e816b', 'Walkers on a grassy clifftop beside white chalk cliffs'],
+  ['four-horses', 1.5004, '#6e7876', 'Four horses, chestnut, white, grey and dark brown, on a grassy hill'],
+  ['sheep', 0.6665, '#74835f', 'Sheep resting in the shade with city towers behind them'],
+  ['man-on-wall', 0.6665, '#61888b', 'Man in red shorts sitting on a stone wall under a wide blue sky'],
+].map(p => ({ key: p[0], ar: p[1], tint: p[2], alt: p[3], src: '/img/photos/' + p[0] + '.webp', full: '/img/photos/' + p[0] + '-full.webp' }));
+/* one entry per category: what the page says in search results, and which photos it holds, in order. A photo belongs to one category. */
+const PHOTO_SETS = [
+  { key: 'portraits', seo: 'Portrait photography | Sonali Patel', desc: 'Portraits by Sonali Patel: friends and strangers in low sun, sea light and shade.',
+    has: 'golden-hour sunrise-paddle batik-dress cliff-portrait rock-shade on-the-rock lake-ivy lake-urn shoreline bougainvillea timber-house strawberry-cone three-smiles chalk-hands sun-on-face windswept batik-rocks knit-shirt silhouette street-portrait green-tiles camel-scarf lavender stone-bench red-bag blue-flowers white-dress-mist' },
+  { key: 'street', seo: 'Street photography | Sonali Patel', desc: 'Street photography by Sonali Patel: shopfronts, neon, night walks and passers-by.',
+    has: 'lit-doorway palace-guard colombus red-door lanterns red-alley kebab-shop-teal fire-station grown-by-nature court ice-cream-bike headscarf two-friends glass-floor rex clock-tower pasta-window on-air neon-pho canal green-bike procession man-on-wall' },
+  { key: 'events', seo: 'Event photography | Sonali Patel', desc: 'Event photography by Sonali Patel: club nights, dance, pub socials and working sessions.',
+    has: 'gold-mirror-ball rainbow-light inbetween-bar green-light on-shoulders blue-mirror-ball the-shout hand-up three-grins dancer-freeze dancer-floor dancer-blue dancer-cap through-the-glass mind-the-step lamplit-talk chandelier red-jumper pub-friends pub-corner pub-crowd beer-pong working-session sofa-talk' },
+  { key: 'architecture', seo: 'Architecture photography | Sonali Patel', desc: 'Architecture photographs by Sonali Patel: towers, doors, domes and plaster walls.',
+    has: 'vaulted-hall statue fountain lit-dome sunburst-spire ochre-walls palace-tower painted-tower marina potted-tree roman-temple wall-slit rampart plaster-steps bell-tower church-scrolls green-door pink-balconies red-palace autumn-tower' },
+  { key: 'landscape', seo: 'Landscape photography | Sonali Patel', desc: 'Landscape photographs by Sonali Patel: dusk beaches, cliffs, mist and deep green sea.',
+    has: 'dusk-beach shore-light dawn-lake fire-sky cave-beach orange-cliff straw-parasols beach-umbrellas net-bag red-park dahlia parasols cove blue-parasols bay red-cliffs headland-path sea-pool surf orange-boat jetty sea-steps black-beach coast-road green-cliffs misty-valley walkers-mist hill-road chalk-cliffs' },
+  { key: 'animals', seo: 'Animal photography | Sonali Patel', desc: 'Animal photographs by Sonali Patel: deer, horses, a swan and a gull mid-flight.',
+    has: 'gull lone-cow swan stag running-deer four-horses sheep' },
+  { key: 'cars', seo: 'Car photography | Sonali Patel', desc: 'Car photography by Sonali Patel: headlights, street lamps and city nights.',
+    has: 'skyline-car towers-car lamp-flare-car bronze-columns festive-street' }
+].map(c => ({ ...c, photos: c.has.split(' ').map(k => PHOTOS.find(p => p.key === k)) }));
 const PROJECTS = [
   {
     seo: 'Sunny, a soft social robot for dementia care | Sonali Patel',
@@ -575,13 +774,14 @@ function parsePath() {
   const [pg, proj] = (old || location.pathname.replace(/^\//, '')).toLowerCase().split('/');
   const page = pg === 'social' ? 'contact' : (PAGES.includes(pg) ? pg : 'cover');
   const pi = page === 'design' && proj ? PROJECTS.findIndex(p => p.key === proj) : -1;
-  return { page: page, open: pi };
+  const set = page === 'photography' && PHOTO_SETS.some(c => c.key === proj) ? proj : '';
+  return { page: page, open: pi, set: set };
 }
 function pathFor(page, open) {
   if (page === 'cover') return '/';
   return '/' + page + (page === 'design' && open >= 0 ? '/' + PROJECTS[open].key : '');
 }
-const setTitle = (page, open) => { document.title = (page === 'design' && open >= 0 ? PROJECTS[open] : META[page]).seo; };
+const setTitle = (page, open, set) => { document.title = (set ? PHOTO_SETS.find(c => c.key === set) : page === 'design' && open >= 0 ? PROJECTS[open] : META[page]).seo; };
 // ctrl/cmd-click and friends open a real tab
 const newTab = ev => !!ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey);
 const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
@@ -590,7 +790,7 @@ class Component extends DCLogic {
   state = (() => {
     const h = parsePath();
     return {
-      page: h.page, open: h.open, heroVis: 'visible', pageOp: 1, zoom: null,
+      page: h.page, open: h.open, set: h.set, heroVis: 'visible', pageOp: 1, zoom: null,
       form: { name: '', email: '', message: '' }, sent: false, sending: false, sendError: '', mob: isNarrow()
     };
   })();
@@ -694,7 +894,7 @@ class Component extends DCLogic {
     const plain = document.querySelector('.plain');
     if (plain) plain.remove();
     if (location.hash) history.replaceState(null, '', pathFor(this.state.page, this.state.open) + location.search);
-    setTitle(this.state.page, this.state.open);
+    setTitle(this.state.page, this.state.open, this.state.set);
     this.mob = this.state.mob;
     this.rm = reduceMotion();
     this.bindRail();
@@ -764,7 +964,8 @@ class Component extends DCLogic {
 
   onPop = () => {
     const h = parsePath();
-    setTitle(h.page, h.open);
+    setTitle(h.page, h.open, h.set);
+    if (h.set !== this.state.set) this.setState({ set: h.set });
     if (h.page !== this.state.page) this.goto(h.page, false);
     if (h.page === 'design') {
       if (h.open >= 0 && h.open !== this.state.open) this.state.open >= 0 ? this.switchProject(h.open, false) : this.openProject(h.open, false);
@@ -779,7 +980,7 @@ class Component extends DCLogic {
 
   goto(page, push) {
     if (page === this.state.page && this.state.open < 0) return;
-    if (push !== false) this.push(page, -1);
+    if (push !== false) { this.push(page, -1); if (this.state.set) this.setState({ set: '' }); }
     this.setHot(null);
     clearTimeout(this.pageT);
     if (this.rm) { this.setState({ page: page, open: -1, zoom: null }); return; }
@@ -908,12 +1109,14 @@ class Component extends DCLogic {
     ev.stopPropagation();
     const scope = img.closest('.om-panel') || document;
     const list = [...scope.querySelectorAll('[data-zoom]')];
-    this.setState({ zoom: { list: list.map(x => ({ src: x.getAttribute('data-full') || x.src, alt: x.alt })), i: Math.max(0, list.indexOf(img)) } });
+    this.setState({ zoom: { list: list.map(x => ({ src: x.getAttribute('data-full') || x.src, alt: x.alt || x.getAttribute('aria-label') || '' })), i: Math.max(0, list.indexOf(img)) } });
   };
   stepZoom(d) {
     const z = this.state.zoom;
     if (!z) return;
-    this.setState({ zoom: { list: z.list, i: (z.i + d + z.list.length) % z.list.length } });
+    const n = z.list.length, i = (z.i + d + n) % n;
+    new Image().src = z.list[(i + d + n) % n].src;   // have the one after it ready
+    this.setState({ zoom: { list: z.list, i: i } });
   }
 
   /* ---------------- keyboard ---------------- */
@@ -1226,6 +1429,14 @@ class Component extends DCLogic {
   };
   /* ---------------- contact form ---------------- */
 
+  pickSet = set => ev => {
+    if (newTab(ev)) return;
+    if (ev) ev.preventDefault();
+    if (set === this.state.set) return;
+    history.pushState(null, '', '/photography' + (set ? '/' + set : ''));
+    setTitle('photography', -1, set);
+    this.setState({ set: set }, () => { const p = document.querySelector('.om-panel'); if (p) p.scrollTop = 0; });
+  };
   nav = page => ev => { if (newTab(ev)) return; if (ev) ev.preventDefault(); this.goto(page); };
   tapNav = page => ev => {
     if (newTab(ev)) return;
@@ -1296,6 +1507,16 @@ class Component extends DCLogic {
       isIndex: o < 0,
       isAbout: this.state.page === 'about',
       isContact: this.state.page === 'contact',
+      isPhotos: this.state.page === 'photography',
+      sets: PHOTO_SETS.filter(c => !this.state.set || c.key === this.state.set).map(c => ({ key: c.key, count: String(c.photos.length).padStart(2, '0'), photos: c.photos, cls: c.photos.length < 8 ? 'om-photos few' : 'om-photos' })),
+      setLinks: [{ key: '', seo: '', photos: PHOTOS }, ...PHOTO_SETS].map(c => ({
+        label: c.key || 'all', href: '/photography' + (c.key ? '/' + c.key : ''), pick: this.pickSet(c.key),
+        on: c.key === this.state.set ? 'page' : 'false'
+      })),
+      photoCount: (this.state.set ? PHOTO_SETS.find(c => c.key === this.state.set).photos : PHOTOS).length + ' photos',
+      photoGap: m ? '44px' : 'clamp(56px, 13vh, 130px)',
+      photoTitle: m ? '16.4vw' : 'clamp(64px, 11vw, 190px)',
+      goPhotos: this.nav('photography'),
       goCover: this.nav('cover'),
       goDesign: this.nav('design'),
       goAbout: this.nav('about'),
@@ -1329,8 +1550,13 @@ class Component extends DCLogic {
       zoomSrc: z ? z.list[z.i].src : '',
       zoomAlt: z ? z.list[z.i].alt : '',
       zoomCount: z ? String(z.i + 1).padStart(2, '0') + ' / ' + String(z.list.length).padStart(2, '0') : '',
-      zoomHint: m ? 'Tap to close' : 'Arrow keys / Esc',
-      closeZoom: () => this.setState({ zoom: null }),
+      zoomHint: m ? 'Swipe / tap to close' : 'Arrow keys / Esc',
+      zoomDown: e => { this.zx = e.touches.length === 1 ? e.touches[0].clientX : null; },
+      zoomUp: e => {
+        const d = this.zx == null ? 0 : e.changedTouches[0].clientX - this.zx;
+        if (Math.abs(d) > 40) { if (e.cancelable) e.preventDefault(); this.swiped = Date.now(); this.stepZoom(d < 0 ? 1 : -1); }
+      },
+      closeZoom: () => { if (Date.now() - (this.swiped || 0) > 400) this.setState({ zoom: null }); },
       formSent: this.state.sent,
       formHidden: !this.state.sent,
       sendBtnText: this.state.sending ? 'sending...' : 'send',

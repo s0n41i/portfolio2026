@@ -15,7 +15,7 @@ const cut = (a, b) => {
   if (i < 0 || j < 0) throw new Error('build-pages: cannot find ' + a);
   return src.slice(i, j);
 };
-const { META, PROJECTS } = vm.runInNewContext(cut('const IMG =', 'const isNarrow') + ';({ META, PROJECTS })');
+const { META, PROJECTS, PHOTOS, PHOTO_SETS } = vm.runInNewContext(cut('const IMG =', 'const isNarrow') + ';({ META, PROJECTS, PHOTOS, PHOTO_SETS })');
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const webpSize = path => {
@@ -53,7 +53,7 @@ const crumbs = (...c) => ({
   itemListElement: [['Sonali Patel', '/'], ...c].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + p }))
 });
 
-const nav = '<nav><a href="/">Sonali Patel</a> / <a href="/about">about</a> / <a href="/design">design</a> / <a href="/contact">contact</a></nav>';
+const nav = '<nav><a href="/">Sonali Patel</a> / <a href="/about">about</a> / <a href="/design">design</a> / <a href="/photography">photography</a> / <a href="/contact">contact</a></nav>';
 const list = PROJECTS.map(p => `<li><a href="/design/${p.key}">${esc(p.title)}</a> (${esc(p.tag)}, ${p.year}). ${esc(p.desc)}</li>`).join('\n      ');
 
 const pages = [
@@ -80,6 +80,18 @@ const pages = [
     body: `<h1>Contact Sonali Patel</h1>\n    <p>Send a message with the form on this page, or find Sonali on <a href="${LINKEDIN}">LinkedIn</a>.</p>`,
     ld: [website, person, { '@type': 'ContactPage', '@id': SITE + '/contact', url: SITE + '/contact', name: META.contact.seo, about: ME, isPartOf: { '@id': website['@id'] } }, crumbs(['Contact', '/contact'])]
   },
+  {
+    path: '/photography', meta: META.photography, og: 'home', images: PHOTOS.map(p => p.full),
+    body: `<h1>Photography by Sonali Patel</h1>\n    <ul>${PHOTO_SETS.map(c => `<li><a href="/photography/${c.key}">${c.key}</a></li>`).join('')}</ul>\n    ${PHOTOS.map((p, n) => img(p.full, p.alt, !n)).join('\n    ')}`,
+    ld: [website, person, { '@type': 'ImageGallery', '@id': SITE + '/photography', url: SITE + '/photography', name: META.photography.seo, creator: ME, isPartOf: { '@id': website['@id'] },
+      image: PHOTOS.map(p => ({ '@type': 'ImageObject', contentUrl: SITE + p.full, caption: p.alt, creator: ME })) }, crumbs(['Photography', '/photography'])]
+  },
+  ...PHOTO_SETS.map(c => ({
+    path: '/photography/' + c.key, meta: c, og: 'home', images: [],
+    body: `<h1>${esc(c.seo.split(' | ')[0])} by Sonali Patel</h1>\n    ${c.photos.map((p, n) => img(p.full, p.alt, !n)).join('\n    ')}`,
+    ld: [website, person, { '@type': 'ImageGallery', '@id': SITE + '/photography/' + c.key, url: SITE + '/photography/' + c.key, name: c.seo, creator: ME, isPartOf: { '@id': SITE + '/photography' } },
+      crumbs(['Photography', '/photography'], [c.key, '/photography/' + c.key])]
+  })),
   ...PROJECTS.map((p, i) => {
     const path = '/design/' + p.key, next = PROJECTS[(i + 1) % PROJECTS.length];
     const shots = [{ full: p.coverFull, alt: p.alt }, ...p.galleryV];
@@ -127,7 +139,7 @@ const render = p => {
   return between(between(src, 'head', head), 'body', `  <main class="plain">\n    ${nav}\n    ${p.body}\n  </main>`);
 };
 
-for (const d of ['about', 'design', 'contact']) rmSync(new URL(d, root), { recursive: true, force: true });
+for (const d of ['about', 'design', 'contact', 'photography']) rmSync(new URL(d, root), { recursive: true, force: true });
 for (const p of pages) {
   const dir = new URL('.' + (p.path === '/' ? '/' : p.path + '/'), root);
   mkdirSync(dir, { recursive: true });
